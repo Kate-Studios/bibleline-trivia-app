@@ -59,6 +59,7 @@ export async function logErrorToBackend(data: ErrorLogData): Promise<void> {
     
     await backend.logging.logError(errorData);
   } catch (error) {
+    // Use console.warn instead of console.error to avoid infinite loops
     console.warn('Failed to log error to backend:', error);
   }
 }
@@ -97,21 +98,38 @@ export function setupGlobalErrorHandling() {
 
   // Handle console errors (optional - can be noisy)
   const originalConsoleError = console.error;
+  let isLoggingConsoleError = false; // Prevent infinite loops
+  
   console.error = (...args: any[]) => {
     originalConsoleError.apply(console, args);
+    
+    // Prevent infinite loops by checking if we're already logging
+    if (isLoggingConsoleError) return;
     
     // Only log if it looks like an actual error (not just debug messages)
     const message = args.join(' ');
     if (message.toLowerCase().includes('error') || message.toLowerCase().includes('failed')) {
-      logErrorToBackend({
-        error_type: 'Console Error',
-        error_message: message,
-        additional_data: {
-          args: args,
-          console: true
-        },
-        severity: 'low'
-      });
+      // Don't log messages that are already error logs to prevent loops
+      if (message.includes('Failed to log error to backend') || 
+          message.includes('Console Error') ||
+          message.includes('Message: Message:')) {
+        return;
+      }
+      
+      isLoggingConsoleError = true;
+      try {
+        logErrorToBackend({
+          error_type: 'Console Error',
+          error_message: message,
+          additional_data: {
+            args: args,
+            console: true
+          },
+          severity: 'low'
+        });
+      } finally {
+        isLoggingConsoleError = false;
+      }
     }
   };
 }
