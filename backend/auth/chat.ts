@@ -2,7 +2,7 @@ import { api, APIError, StreamOut } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { Subscription, Topic } from "encore.dev/pubsub";
 import log from "encore.dev/log";
-import { getAuthData } from "~encore/auth";
+import { getAuthData } from "encore.dev/auth";
 
 // Use the 'auth' database since chat is now part of the auth service.
 const db = SQLDatabase.named("auth");

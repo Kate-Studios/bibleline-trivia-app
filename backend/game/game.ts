@@ -1,7 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
+import { getAuthData } from "encore.dev/auth";
 import { auth, trivia } from "~encore/clients";
-import { getAuthData } from "~encore/auth";
 import type { Question, QuestionType, QuestionDifficulty } from "../trivia/questions.js";
 import { getStatsForUser } from "./stats.js";
 

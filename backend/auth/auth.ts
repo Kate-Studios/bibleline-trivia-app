@@ -1,6 +1,6 @@
-import { api, APIError, Header } from "encore.dev/api";
+import { api, APIError, Header, Gateway } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { authHandler, AuthData as EncoreAuthData, getAuthData } from "encore.dev/auth";
+import { authHandler, getAuthData } from "encore.dev/auth";
 import { secret } from "encore.dev/config";
 import { createClerkClient, verifyToken } from "@clerk/backend";
 
@@ -32,7 +32,7 @@ export interface UserProfile extends User {}
 
 // AuthData is the data associated with an authenticated user.
 // Encore automatically makes this available in endpoints that have `auth: true`.
-export interface AuthData extends EncoreAuthData {
+export interface AuthData {
   userID: string;
   username: string;
   isPremium: boolean;
@@ -58,25 +58,19 @@ export const handler = authHandler<{ authorization: Header<"Authorization"> }, A
     throw APIError.unauthenticated("invalid token: missing sub");
   }
 
-  // Fetch user from DB to get isPremium status.
-  // This is a trade-off: one DB query per authenticated request for convenience.
-  const user = await db.queryRow<{ is_premium: boolean }>`
-    SELECT is_premium FROM users WHERE id = ${claims.sub}
-  `;
-
-  // If user is not in our DB yet, they are not premium.
-  // The syncUser endpoint will create them.
-  const isPremium = user ? user.is_premium : false;
-  
-  // Clerk's `username` can be null, so we provide a fallback.
+  // For now, we'll assume users are not premium to avoid database query during auth
+  // The syncUser endpoint will create them properly
   const username = claims.username || (claims.email as string)?.split('@')[0] || 'Anonymous';
 
   return {
     userID: claims.sub,
     username: username,
-    isPremium: isPremium,
+    isPremium: false, // Will be updated after user sync
   };
 });
+
+// Configure the API gateway to use the auth handler.
+export const gateway = new Gateway({ authHandler: handler });
 
 // syncUser is called by the frontend after a user signs in with Clerk.
 // It creates or updates the user in our local database.

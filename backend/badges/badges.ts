@@ -1,7 +1,7 @@
 import { api } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
+import { getAuthData } from "encore.dev/auth";
 import { auth, game } from "~encore/clients";
-import { getAuthData } from "~encore/auth";
 
 const db = new SQLDatabase("badges", {
   migrations: "./migrations",
