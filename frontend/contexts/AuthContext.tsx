@@ -17,16 +17,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('bibleline_token'));
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const getAuthenticatedBackend = useCallback(() => {
-    const currentToken = localStorage.getItem('bibleline_token');
-    if (currentToken) {
-      return backend.with({ auth: `Bearer ${currentToken}` });
+    if (token) {
+      return backend.with({ auth: `Bearer ${token}` });
     }
     return backend;
-  }, []);
+  }, [token]);
 
   const logout = useCallback(() => {
     setUser(null);
@@ -36,8 +35,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const currentToken = localStorage.getItem('bibleline_token');
-    if (!currentToken) return;
+    if (!token) {
+      return;
+    }
     
     try {
       const authedBackend = getAuthenticatedBackend();
@@ -48,31 +48,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Failed to refresh user:', error);
       logout();
     }
-  }, [getAuthenticatedBackend, logout]);
+  }, [token, getAuthenticatedBackend, logout]);
 
   useEffect(() => {
+    const storedToken = localStorage.getItem('bibleline_token');
     const storedUser = localStorage.getItem('bibleline_user');
-    if (token && storedUser) {
-      setUser(JSON.parse(storedUser));
-      refreshUser();
+    if (storedToken && storedUser) {
+      setToken(storedToken);
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch {
+        // If user data is corrupt, clear it
+        localStorage.removeItem('bibleline_user');
+      }
     }
     setIsLoading(false);
-  }, [token, refreshUser]);
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      refreshUser();
+    }
+  }, [token]);
 
   const login = async (email: string, password: string) => {
     const response = await backend.auth.login({ email, password });
-    setUser(response.user);
-    setToken(response.token);
     localStorage.setItem('bibleline_token', response.token);
     localStorage.setItem('bibleline_user', JSON.stringify(response.user));
+    setUser(response.user);
+    setToken(response.token);
   };
 
   const signup = async (username: string, email: string, password: string) => {
     const response = await backend.auth.signup({ username, email, password });
-    setUser(response.user);
-    setToken(response.token);
     localStorage.setItem('bibleline_token', response.token);
     localStorage.setItem('bibleline_user', JSON.stringify(response.user));
+    setUser(response.user);
+    setToken(response.token);
   };
 
   if (isLoading) {

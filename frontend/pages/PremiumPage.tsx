@@ -4,10 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { useBackend } from '../hooks/useBackend';
 import { Crown, Check, Users, Trophy, Star, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export function PremiumPage() {
-  const { user, refreshUser, getAuthenticatedBackend } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const backend = useBackend();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
 
@@ -16,8 +19,7 @@ export function PremiumPage() {
 
     setIsUpgrading(true);
     try {
-      const authedBackend = getAuthenticatedBackend();
-      await authedBackend.auth.upgradeToPremium();
+      await backend.auth.upgradeToPremium();
       await refreshUser();
       toast({
         title: "Welcome to Premium!",
@@ -27,7 +29,7 @@ export function PremiumPage() {
       console.error('Failed to upgrade:', error);
       toast({
         title: "Upgrade failed",
-        description: "Please try again later.",
+        description: "There was an error processing your upgrade. Please try again later.",
         variant: "destructive",
       });
     } finally {
@@ -39,22 +41,22 @@ export function PremiumPage() {
     {
       icon: Trophy,
       title: "10 Exclusive Gold Badges",
-      description: "Unlock epic golden badges available only to premium members"
+      description: "Unlock epic golden badges available only to premium members."
     },
     {
       icon: Users,
       title: "Group Chats",
-      description: "Create and join group chats with up to 5 participants"
+      description: "Create and join group chats with up to 5 participants."
     },
     {
       icon: Crown,
       title: "Premium Status",
-      description: "Show off your premium status with special golden indicators"
+      description: "Show off your premium status with special golden indicators."
     },
     {
       icon: Star,
       title: "Priority Support",
-      description: "Get faster response times for any questions or issues"
+      description: "Get faster response times for any questions or issues."
     }
   ];
 
@@ -63,13 +65,13 @@ export function PremiumPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="text-center space-y-4">
           <div className="flex justify-center">
-            <Crown className="h-16 w-16 text-yellow-500" />
+            <Crown className="h-16 w-16 text-yellow-400" />
           </div>
-          <h1 className="text-3xl font-bold">You're a Premium Member!</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold text-slate-100">You're a Premium Member!</h1>
+          <p className="text-slate-400">
             Thank you for supporting BibleLine. Enjoy all your premium benefits!
           </p>
-          <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-lg px-4 py-2">
+          <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300 text-lg px-4 py-2">
             Premium Active
           </Badge>
         </div>
@@ -78,35 +80,35 @@ export function PremiumPage() {
           {premiumFeatures.map((feature, index) => {
             const Icon = feature.icon;
             return (
-              <Card key={index}>
+              <Card key={index} className="bg-slate-800 border-slate-700">
                 <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Icon className="h-5 w-5 text-yellow-500" />
+                  <CardTitle className="flex items-center space-x-2 text-slate-100">
+                    <Icon className="h-5 w-5 text-yellow-400" />
                     <span>{feature.title}</span>
-                    <Check className="h-4 w-4 text-green-500" />
+                    <Check className="h-4 w-4 text-green-400" />
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-muted-foreground">{feature.description}</p>
+                  <p className="text-slate-400">{feature.description}</p>
                 </CardContent>
               </Card>
             );
           })}
         </div>
 
-        <Card>
+        <Card className="bg-slate-800 border-slate-700">
           <CardContent className="p-8 text-center space-y-4">
-            <Trophy className="h-12 w-12 text-yellow-500 mx-auto" />
-            <h3 className="text-xl font-semibold">Keep Growing in Faith</h3>
-            <p className="text-muted-foreground">
+            <Trophy className="h-12 w-12 text-yellow-400 mx-auto" />
+            <h3 className="text-xl font-semibold text-slate-100">Keep Growing in Faith</h3>
+            <p className="text-slate-400">
               Continue your scripture journey with exclusive premium content and features.
             </p>
             <div className="flex justify-center space-x-4">
-              <Button asChild>
-                <a href="/game">Play Premium Games</a>
+              <Button asChild className="bg-sky-600 hover:bg-sky-500 text-white">
+                <Link to="/game">Play a Game</Link>
               </Button>
-              <Button variant="outline" asChild>
-                <a href="/badges">View Gold Badges</a>
+              <Button variant="outline" asChild className="border-slate-600 text-slate-200 hover:bg-slate-700">
+                <Link to="/badges">View Gold Badges</Link>
               </Button>
             </div>
           </CardContent>
@@ -119,29 +121,28 @@ export function PremiumPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="text-center space-y-4">
         <div className="flex justify-center">
-          <Crown className="h-16 w-16 text-yellow-500" />
+          <Crown className="h-16 w-16 text-yellow-400" />
         </div>
-        <h1 className="text-3xl font-bold">Upgrade to Premium</h1>
-        <p className="text-muted-foreground">
-          Unlock exclusive features and enhance your scripture learning experience
+        <h1 className="text-3xl font-bold text-slate-100">Upgrade to Premium</h1>
+        <p className="text-slate-400">
+          Unlock exclusive features and enhance your scripture learning experience.
         </p>
       </div>
 
-      {/* Pricing Card */}
-      <Card className="border-2 border-yellow-200">
+      <Card className="border-2 border-yellow-400 bg-slate-800/50">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <Badge className="bg-yellow-500 text-white text-lg px-4 py-2">
               Limited Time Offer
             </Badge>
           </div>
-          <CardTitle className="text-2xl">Premium Membership</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-2xl text-slate-100">Premium Membership</CardTitle>
+          <CardDescription className="text-slate-400">
             Get access to all premium features
           </CardDescription>
-          <div className="text-4xl font-bold text-primary mt-4">
+          <div className="text-4xl font-bold text-sky-400 mt-4">
             Free
-            <span className="text-lg text-muted-foreground font-normal"> for now</span>
+            <span className="text-lg text-slate-400 font-normal"> for now</span>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -149,51 +150,48 @@ export function PremiumPage() {
             onClick={handleUpgrade} 
             disabled={isUpgrading}
             size="lg" 
-            className="w-full bg-yellow-500 hover:bg-yellow-600"
+            className="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-bold"
           >
             <Crown className="mr-2 h-5 w-5" />
             {isUpgrading ? "Upgrading..." : "Upgrade to Premium"}
           </Button>
           
-          <div className="text-center text-sm text-muted-foreground">
-            <p>✨ Instant activation • Cancel anytime • No hidden fees</p>
+          <div className="text-center text-sm text-slate-400">
+            <p>✨ Instant activation • No payment needed</p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Features Grid */}
       <div className="grid md:grid-cols-2 gap-6">
         {premiumFeatures.map((feature, index) => {
           const Icon = feature.icon;
           return (
-            <Card key={index}>
+            <Card key={index} className="bg-slate-800 border-slate-700">
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Icon className="h-5 w-5 text-yellow-500" />
+                <CardTitle className="flex items-center space-x-2 text-slate-100">
+                  <Icon className="h-5 w-5 text-yellow-400" />
                   <span>{feature.title}</span>
-                  <Crown className="h-4 w-4 text-yellow-500" />
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">{feature.description}</p>
+                <p className="text-slate-400">{feature.description}</p>
               </CardContent>
             </Card>
           );
         })}
       </div>
 
-      {/* Comparison Table */}
-      <Card>
+      <Card className="bg-slate-800 border-slate-700">
         <CardHeader>
-          <CardTitle>Feature Comparison</CardTitle>
-          <CardDescription>See what's included with premium</CardDescription>
+          <CardTitle className="text-slate-100">Feature Comparison</CardTitle>
+          <CardDescription className="text-slate-400">See what's included with premium</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4 text-sm font-medium border-b pb-2">
+            <div className="grid grid-cols-3 gap-4 text-sm font-medium border-b border-slate-700 pb-2 text-slate-300">
               <div>Feature</div>
               <div className="text-center">Free</div>
-              <div className="text-center">Premium</div>
+              <div className="text-center text-yellow-400">Premium</div>
             </div>
             
             {[
@@ -206,37 +204,17 @@ export function PremiumPage() {
               { feature: "Premium Status", free: false, premium: true },
               { feature: "Priority Support", free: false, premium: true },
             ].map((row, index) => (
-              <div key={index} className="grid grid-cols-3 gap-4 text-sm py-2 border-b border-muted">
+              <div key={index} className="grid grid-cols-3 gap-4 text-sm py-2 border-b border-slate-800 text-slate-300">
                 <div>{row.feature}</div>
                 <div className="text-center">
-                  {row.free ? <Check className="h-4 w-4 text-green-500 mx-auto" /> : "-"}
+                  {row.free ? <Check className="h-4 w-4 text-green-400 mx-auto" /> : "-"}
                 </div>
                 <div className="text-center">
-                  {row.premium ? <Check className="h-4 w-4 text-green-500 mx-auto" /> : "-"}
+                  {row.premium ? <Check className="h-4 w-4 text-green-400 mx-auto" /> : "-"}
                 </div>
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      {/* CTA */}
-      <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200">
-        <CardContent className="p-8 text-center space-y-4">
-          <Zap className="h-12 w-12 text-yellow-500 mx-auto" />
-          <h3 className="text-xl font-semibold">Ready to Unlock Gold Badges?</h3>
-          <p className="text-muted-foreground">
-            Join the premium community and unlock 10 exclusive golden badges today.
-          </p>
-          <Button 
-            onClick={handleUpgrade} 
-            disabled={isUpgrading}
-            size="lg" 
-            className="bg-yellow-500 hover:bg-yellow-600"
-          >
-            <Crown className="mr-2 h-5 w-5" />
-            {isUpgrading ? "Upgrading..." : "Get Premium Now"}
-          </Button>
         </CardContent>
       </Card>
     </div>

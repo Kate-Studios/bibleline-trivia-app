@@ -3,7 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '../contexts/AuthContext';
-import { User, Crown, Zap, Target, Calendar, TrendingUp } from 'lucide-react';
+import { useBackend } from '../hooks/useBackend';
+import { User, Crown, Zap, Target, Calendar, MessageSquare } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface GameStats {
   totalGamesPlayed: number;
@@ -14,28 +16,31 @@ interface GameStats {
 }
 
 export function ProfilePage() {
-  const { user, getAuthenticatedBackend, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const backend = useBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadStats = async () => {
+    const loadData = async () => {
       if (!user) return;
-      
+      setIsLoading(true);
       try {
-        const authedBackend = getAuthenticatedBackend();
-        const response = await authedBackend.game.getGameStats();
-        setStats(response);
+        // Use Promise.all to fetch in parallel
+        const [statsResponse] = await Promise.all([
+          backend.game.getGameStats(),
+          refreshUser()
+        ]);
+        setStats(statsResponse);
       } catch (error) {
-        console.error('Failed to load stats:', error);
+        console.error('Failed to load profile data:', error);
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadStats();
-    refreshUser();
-  }, [user, getAuthenticatedBackend, refreshUser]);
+    loadData();
+  }, [user?.id, backend, refreshUser]);
 
   if (!user) return null;
 
@@ -48,48 +53,48 @@ export function ProfilePage() {
       <div className="text-center space-y-4">
         <div className="flex justify-center">
           <div className="relative">
-            <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center">
-              <User className="h-12 w-12 text-primary" />
+            <div className="w-24 h-24 bg-slate-800 border-2 border-slate-700 rounded-full flex items-center justify-center">
+              <User className="h-12 w-12 text-sky-400" />
             </div>
             {user.isPremium && (
-              <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-500" />
+              <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400" />
             )}
           </div>
         </div>
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold flex items-center justify-center gap-2">
+          <h1 className="text-3xl font-bold flex items-center justify-center gap-2 text-slate-100">
             {user.username}
-            {user.isPremium && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Premium</Badge>}
+            {user.isPremium && <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300">Premium</Badge>}
           </h1>
-          <p className="text-muted-foreground">{user.email}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-slate-400">{user.email}</p>
+          <p className="text-sm text-slate-400">
             Member since {new Date(user.createdAt).toLocaleDateString()}
           </p>
         </div>
       </div>
 
       {/* XP and Level */}
-      <Card>
+      <Card className="bg-slate-800 border-slate-700">
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Zap className="h-5 w-5 text-blue-500" />
+          <CardTitle className="flex items-center space-x-2 text-slate-100">
+            <Zap className="h-5 w-5 text-sky-400" />
             <span>Experience & Level</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-2xl font-bold">Level {currentLevel}</p>
-              <p className="text-sm text-muted-foreground">{user.xp} XP total</p>
+              <p className="text-2xl font-bold text-slate-100">Level {currentLevel}</p>
+              <p className="text-sm text-slate-400">{user.xp} XP total</p>
             </div>
             <div className="text-right">
-              <p className="text-sm text-muted-foreground">Next level</p>
-              <p className="font-medium">{xpForNextLevel - user.xp} XP to go</p>
+              <p className="text-sm text-slate-400">Next level</p>
+              <p className="font-medium text-slate-200">{xpForNextLevel - user.xp} XP to go</p>
             </div>
           </div>
           <div className="space-y-2">
-            <Progress value={xpProgress} className="w-full" />
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <Progress value={xpProgress} className="w-full [&>div]:bg-sky-500 bg-slate-700" />
+            <div className="flex justify-between text-xs text-slate-400">
               <span>{user.xp % 100} XP</span>
               <span>100 XP</span>
             </div>
@@ -99,62 +104,62 @@ export function ProfilePage() {
 
       {/* Game Statistics */}
       <div className="grid md:grid-cols-2 gap-6">
-        <Card>
+        <Card className="bg-slate-800 border-slate-700">
           <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Target className="h-5 w-5 text-green-500" />
+            <CardTitle className="flex items-center space-x-2 text-slate-100">
+              <Target className="h-5 w-5 text-green-400" />
               <span>Game Stats</span>
             </CardTitle>
-            <CardDescription>Your trivia performance overview</CardDescription>
+            <CardDescription className="text-slate-400">Your trivia performance overview</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="space-y-4">
-                <div className="h-4 bg-muted rounded animate-pulse"></div>
-                <div className="h-4 bg-muted rounded animate-pulse"></div>
-                <div className="h-4 bg-muted rounded animate-pulse"></div>
+                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
+                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
+                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
               </div>
             ) : stats ? (
               <div className="space-y-4">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Games Played</span>
-                  <span className="font-medium">{stats.totalGamesPlayed}</span>
+                  <span className="text-slate-400">Games Played</span>
+                  <span className="font-medium text-slate-200">{stats.totalGamesPlayed}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Correct Answers</span>
-                  <span className="font-medium">{stats.totalCorrectAnswers}</span>
+                  <span className="text-slate-400">Correct Answers</span>
+                  <span className="font-medium text-slate-200">{stats.totalCorrectAnswers}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Average Score</span>
-                  <span className="font-medium">{stats.averageScore.toFixed(1)}%</span>
+                  <span className="text-slate-400">Average Score</span>
+                  <span className="font-medium text-slate-200">{stats.averageScore.toFixed(1)}%</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Favorite Category</span>
-                  <Badge variant="outline">{stats.favoriteCategory}</Badge>
+                  <span className="text-slate-400">Favorite Category</span>
+                  <Badge variant="outline" className="border-slate-600 text-slate-300">{stats.favoriteCategory}</Badge>
                 </div>
               </div>
             ) : (
-              <p className="text-muted-foreground">No game data available yet. Play some games to see your stats!</p>
+              <p className="text-slate-400">No game data available yet. Play some games to see your stats!</p>
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-slate-800 border-slate-700">
           <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Calendar className="h-5 w-5 text-orange-500" />
+            <CardTitle className="flex items-center space-x-2 text-slate-100">
+              <Calendar className="h-5 w-5 text-orange-400" />
               <span>Current Streak</span>
             </CardTitle>
-            <CardDescription>Keep up your daily scripture study!</CardDescription>
+            <CardDescription className="text-slate-400">Keep up your daily scripture study!</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-center space-y-4">
-              <div className="text-4xl font-bold text-orange-500">{user.streak}</div>
-              <p className="text-muted-foreground">
+              <div className="text-4xl font-bold text-orange-400">{user.streak}</div>
+              <p className="text-slate-400">
                 {user.streak === 1 ? 'day' : 'days'} in a row
               </p>
               {user.streak > 0 && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm text-slate-400">
                   {user.streak >= 7 ? "Amazing dedication! 🔥" 
                    : user.streak >= 3 ? "Keep it up! 💪"
                    : "Great start! ⭐"}
@@ -166,29 +171,29 @@ export function ProfilePage() {
       </div>
 
       {/* Quick Actions */}
-      <Card>
+      <Card className="bg-slate-800 border-slate-700">
         <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-          <CardDescription>Jump into your next activity</CardDescription>
+          <CardTitle className="text-slate-100">Quick Actions</CardTitle>
+          <CardDescription className="text-slate-400">Jump into your next activity</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <a href="/game" className="flex flex-col items-center p-4 rounded-lg border hover:bg-accent transition-colors">
-              <Zap className="h-8 w-8 text-primary mb-2" />
-              <span className="text-sm font-medium">Play Game</span>
-            </a>
-            <a href="/badges" className="flex flex-col items-center p-4 rounded-lg border hover:bg-accent transition-colors">
-              <Target className="h-8 w-8 text-green-500 mb-2" />
-              <span className="text-sm font-medium">View Badges</span>
-            </a>
-            <a href="/chat" className="flex flex-col items-center p-4 rounded-lg border hover:bg-accent transition-colors">
-              <User className="h-8 w-8 text-blue-500 mb-2" />
-              <span className="text-sm font-medium">Chat</span>
-            </a>
-            <a href="/premium" className="flex flex-col items-center p-4 rounded-lg border hover:bg-accent transition-colors">
-              <Crown className="h-8 w-8 text-yellow-500 mb-2" />
-              <span className="text-sm font-medium">Premium</span>
-            </a>
+            <Link to="/game" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
+              <Zap className="h-8 w-8 text-sky-400 mb-2" />
+              <span className="text-sm font-medium text-slate-200">Play Game</span>
+            </Link>
+            <Link to="/badges" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
+              <Trophy className="h-8 w-8 text-green-400 mb-2" />
+              <span className="text-sm font-medium text-slate-200">View Badges</span>
+            </Link>
+            <Link to="/chat" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
+              <MessageSquare className="h-8 w-8 text-blue-400 mb-2" />
+              <span className="text-sm font-medium text-slate-200">Chat</span>
+            </Link>
+            <Link to="/premium" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
+              <Crown className="h-8 w-8 text-yellow-400 mb-2" />
+              <span className="text-sm font-medium text-slate-200">Premium</span>
+            </Link>
           </div>
         </CardContent>
       </Card>
