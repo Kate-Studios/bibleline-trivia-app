@@ -4,20 +4,20 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/AuthContext';
-import backend from '~backend/client';
 import { Crown, Check, Users, Trophy, Star, Zap } from 'lucide-react';
 
 export function PremiumPage() {
-  const { user, token, refreshUser } = useAuth();
+  const { user, refreshUser, getAuthenticatedBackend } = useAuth();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
 
   const handleUpgrade = async () => {
-    if (!token) return;
+    if (!user) return;
 
     setIsUpgrading(true);
     try {
-      await backend.user.upgradeToPremium({ token });
+      const authedBackend = getAuthenticatedBackend();
+      await authedBackend.auth.upgradeToPremium();
       await refreshUser();
       toast({
         title: "Welcome to Premium!",

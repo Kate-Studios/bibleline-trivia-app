@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '../contexts/AuthContext';
-import backend from '~backend/client';
 import { User, Crown, Zap, Target, Calendar, TrendingUp } from 'lucide-react';
 
 interface GameStats {
@@ -15,16 +14,17 @@ interface GameStats {
 }
 
 export function ProfilePage() {
-  const { user, token, refreshUser } = useAuth();
+  const { user, getAuthenticatedBackend, refreshUser } = useAuth();
   const [stats, setStats] = useState<GameStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadStats = async () => {
-      if (!token) return;
+      if (!user) return;
       
       try {
-        const response = await backend.game.getGameStats({ token });
+        const authedBackend = getAuthenticatedBackend();
+        const response = await authedBackend.game.getGameStats();
         setStats(response);
       } catch (error) {
         console.error('Failed to load stats:', error);
@@ -35,7 +35,7 @@ export function ProfilePage() {
 
     loadStats();
     refreshUser();
-  }, [token, refreshUser]);
+  }, [user, getAuthenticatedBackend, refreshUser]);
 
   if (!user) return null;
 
