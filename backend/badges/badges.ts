@@ -291,6 +291,12 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
           case "badge-golden-pioneer":
             conditionMet = userProfile.isPremium;
             break;
+          case "badge-golden-champion":
+            conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 500;
+            break;
+          case "badge-golden-servant":
+            conditionMet = userProfile.isPremium && userProfile.streak >= 30;
+            break;
           case "badge-crown-of-glory":
             conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 1000;
             break;
@@ -317,6 +323,7 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
   }
 );
 
+
 function getSampleBadges(): Badge[] {
   return [
     // Common Badges (11)
@@ -337,20 +344,20 @@ function getSampleBadges(): Badge[] {
       isPremiumExclusive: false
     },
     {
-      id: "badge-verse-voyager",
-      name: "Verse Voyager",
-      description: "Complete your first quiz in any game mode",
-      rarity: "common",
-      unlockCondition: "Complete one full quiz",
-      isPremiumExclusive: false
+     id: "badge-verse-voyager",
+     name: "Verse Voyager",
+     description: "Complete your first quiz in any game mode",
+     rarity: "common",
+     unlockCondition: "Complete one full quiz",
+     isPremiumExclusive: false
     },
     {
-      id: "badge-hidden-gem",
-      name: "Hidden Gem",
-      description: "Find and answer a lesser-known Bible verse correctly",
-      rarity: "common",
-      unlockCondition: "Answer a question from Obadiah, Philemon, or Jude",
-      isPremiumExclusive: false
+     id: "badge-hidden-gem",
+     name: "Hidden Gem",
+     description: "Find and answer a lesser-known Bible verse correctly",
+     rarity: "common",
+     unlockCondition: "Answer a question from Obadiah, Philemon, or Jude",
+     isPremiumExclusive: false
     },
     {
       id: "badge-getting-started",
@@ -426,12 +433,12 @@ function getSampleBadges(): Badge[] {
       isPremiumExclusive: false
     },
     {
-      id: "badge-salvation-student",
-      name: "Saved by Grace",
-      description: "Answer 15 questions about salvation",
-      rarity: "uncommon",
-      unlockCondition: "15 salvation category questions",
-      isPremiumExclusive: false
+     id: "badge-salvation-student",
+     name: "Saved by Grace",
+     description: "Answer 15 questions about salvation",
+     rarity: "uncommon",
+     unlockCondition: "15 salvation category questions",
+     isPremiumExclusive: false
     },
     {
       id: "badge-people-of-faith",
@@ -442,12 +449,12 @@ function getSampleBadges(): Badge[] {
       isPremiumExclusive: false
     },
     {
-      id: "badge-history-hunter",
-      name: "Chronicles Explorer",
-      description: "Answer 25 questions about biblical history",
-      rarity: "uncommon",
-      unlockCondition: "25 history category questions",
-      isPremiumExclusive: false
+     id: "badge-history-hunter",
+     name: "Chronicles Explorer",
+     description: "Answer 25 questions about biblical history",
+     rarity: "uncommon",
+     unlockCondition: "25 history category questions",
+     isPremiumExclusive: false
     },
     {
       id: "badge-miracle-worker",
@@ -514,7 +521,7 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "20 correct advanced answers",
       isPremiumExclusive: false
     },
-    // Epic Badges (4 - 2 free, 2 premium)
+    // Epic Badges
     {
       id: "badge-scripture-champion",
       name: "Scripture Champion",
@@ -537,6 +544,22 @@ function getSampleBadges(): Badge[] {
       description: "Join the premium community of faithful believers.",
       rarity: "epic",
       unlockCondition: "Upgrade to premium",
+      isPremiumExclusive: true
+    },
+    {
+      id: "badge-golden-champion",
+      name: "Golden Champion",
+      description: "Answer 500 questions correctly as a premium member.",
+      rarity: "epic",
+      unlockCondition: "Premium + 500 correct answers",
+      isPremiumExclusive: true
+    },
+    {
+      id: "badge-golden-servant",
+      name: "Golden Servant",
+      description: "Maintain a 30-day streak as a premium member.",
+      rarity: "epic",
+      unlockCondition: "Premium + 30-day streak",
       isPremiumExclusive: true
     },
     {
