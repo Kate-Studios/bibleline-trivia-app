@@ -200,9 +200,19 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
 
         let conditionMet = false;
         switch (badge.id) {
-          // Common
+          // Common badges
+          case "badge-welcome-aboard":
+            conditionMet = true; // Always unlocked when account is created
+            break;
           case "badge-first-steps":
             conditionMet = gameStats.totalQuestionsAnswered >= 1;
+            break;
+          case "badge-verse-voyager":
+            conditionMet = gameStats.totalGamesPlayed >= 1;
+            break;
+          case "badge-hidden-gem":
+            // This would need special tracking for specific books
+            conditionMet = gameStats.totalQuestionsAnswered >= 5;
             break;
           case "badge-getting-started":
             conditionMet = gameStats.totalCorrectAnswers >= 10;
@@ -226,15 +236,21 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
             conditionMet = gameStats.questionsCompletedByType.fill_blank >= 10;
             break;
           
-          // Uncommon
+          // Uncommon badges
           case "badge-scripture-scholar":
             conditionMet = gameStats.totalCorrectAnswers >= 50;
             break;
           case "badge-consistent-student":
             conditionMet = userProfile.streak >= 7;
             break;
+          case "badge-salvation-student":
+            conditionMet = gameStats.questionsCompletedByCategory.salvation >= 15;
+            break;
           case "badge-people-of-faith":
             conditionMet = gameStats.questionsCompletedByCategory.people >= 25;
+            break;
+          case "badge-history-hunter":
+            conditionMet = gameStats.questionsCompletedByCategory.history >= 25;
             break;
           case "badge-miracle-worker":
             conditionMet = gameStats.questionsCompletedByCategory.miracles >= 20;
@@ -246,7 +262,7 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
             conditionMet = gameStats.correctAnswersByDifficulty.intermediate >= 15;
             break;
 
-          // Rare
+          // Rare badges
           case "badge-bible-master":
             conditionMet = gameStats.totalCorrectAnswers >= 100;
             break;
@@ -255,6 +271,9 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
             break;
           case "badge-wisdom-seeker":
             conditionMet = gameStats.questionsCompletedByCategory.wisdom >= 30;
+            break;
+          case "badge-prophecy-reader":
+            conditionMet = gameStats.questionsCompletedByCategory.prophecy >= 20;
             break;
           case "badge-advanced-scholar":
             conditionMet = gameStats.correctAnswersByDifficulty.advanced >= 20;
@@ -271,12 +290,6 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
           // Epic Premium (Gold) Badges
           case "badge-golden-pioneer":
             conditionMet = userProfile.isPremium;
-            break;
-          case "badge-golden-champion":
-            conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 500;
-            break;
-          case "badge-golden-servant":
-            conditionMet = userProfile.isPremium && userProfile.streak >= 30;
             break;
           case "badge-crown-of-glory":
             conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 1000;
@@ -304,16 +317,39 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
   }
 );
 
-
 function getSampleBadges(): Badge[] {
   return [
-    // Common Badges (8)
+    // Common Badges (11)
+    {
+      id: "badge-welcome-aboard",
+      name: "Welcome Aboard",
+      description: "You've officially joined the BibleLine community.",
+      rarity: "common",
+      unlockCondition: "Create an account",
+      isPremiumExclusive: false
+    },
     {
       id: "badge-first-steps",
       name: "First Steps",
       description: "Complete your first trivia question",
       rarity: "common",
       unlockCondition: "Answer 1 question",
+      isPremiumExclusive: false
+    },
+    {
+      id: "badge-verse-voyager",
+      name: "Verse Voyager",
+      description: "Complete your first quiz in any game mode",
+      rarity: "common",
+      unlockCondition: "Complete one full quiz",
+      isPremiumExclusive: false
+    },
+    {
+      id: "badge-hidden-gem",
+      name: "Hidden Gem",
+      description: "Find and answer a lesser-known Bible verse correctly",
+      rarity: "common",
+      unlockCondition: "Answer a question from Obadiah, Philemon, or Jude",
       isPremiumExclusive: false
     },
     {
@@ -372,7 +408,7 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "Complete 10 fill-in-blank",
       isPremiumExclusive: false
     },
-    // Uncommon Badges (6)
+    // Uncommon Badges (8)
     {
       id: "badge-scripture-scholar",
       name: "Scripture Scholar",
@@ -390,11 +426,27 @@ function getSampleBadges(): Badge[] {
       isPremiumExclusive: false
     },
     {
+      id: "badge-salvation-student",
+      name: "Saved by Grace",
+      description: "Answer 15 questions about salvation",
+      rarity: "uncommon",
+      unlockCondition: "15 salvation category questions",
+      isPremiumExclusive: false
+    },
+    {
       id: "badge-people-of-faith",
       name: "People of Faith",
       description: "Answer 25 questions about biblical people",
       rarity: "uncommon",
       unlockCondition: "25 people category questions",
+      isPremiumExclusive: false
+    },
+    {
+      id: "badge-history-hunter",
+      name: "Chronicles Explorer",
+      description: "Answer 25 questions about biblical history",
+      rarity: "uncommon",
+      unlockCondition: "25 history category questions",
       isPremiumExclusive: false
     },
     {
@@ -421,7 +473,7 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "15 correct intermediate answers",
       isPremiumExclusive: false
     },
-    // Rare Badges (4)
+    // Rare Badges (5)
     {
       id: "badge-bible-master",
       name: "Bible Master",
@@ -444,6 +496,14 @@ function getSampleBadges(): Badge[] {
       description: "Answer 30 wisdom category questions",
       rarity: "rare",
       unlockCondition: "30 wisdom category questions",
+      isPremiumExclusive: false
+    },
+    {
+      id: "badge-prophecy-reader",
+      name: "Prophetic Thinker",
+      description: "Answer 20 prophecy-related questions",
+      rarity: "rare",
+      unlockCondition: "20 prophecy category questions",
       isPremiumExclusive: false
     },
     {
