@@ -1,0 +1,113 @@
+import { useState, useCallback } from 'react';
+import { useBackend } from './useBackend';
+import { useToast } from '@/components/ui/use-toast';
+import type { Question, QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
+
+interface GameSessionState {
+  sessionId: string;
+  questions: Question[];
+  currentQuestionIndex: number;
+  score: number;
+  totalXP: number;
+  isLoading: boolean;
+}
+
+export function useGameSession() {
+  const backend = useBackend();
+  const { toast } = useToast();
+
+  const [gameState, setGameState] = useState<GameSessionState>({
+    sessionId: '',
+    questions: [],
+    currentQuestionIndex: 0,
+    score: 0,
+    totalXP: 0,
+    isLoading: false,
+  });
+
+  const startGame = useCallback(async (options: {
+    gameType?: QuestionType;
+    difficulty?: QuestionDifficulty;
+    questionCount: number;
+  }) => {
+    setGameState(prev => ({ ...prev, isLoading: true }));
+    
+    try {
+      const response = await backend.game.startGame({
+        gameType: options.gameType === 'all' ? undefined : options.gameType,
+        difficulty: options.difficulty === 'all' ? undefined : options.difficulty,
+        questionCount: options.questionCount
+      });
+      
+      setGameState({
+        sessionId: response.sessionId,
+        questions: response.questions,
+        currentQuestionIndex: 0,
+        score: 0,
+        totalXP: 0,
+        isLoading: false,
+      });
+
+      return response;
+    } catch (error) {
+      console.error('Failed to start game:', error);
+      toast({
+        title: "Error",
+        description: "Failed to start the game. Please try again.",
+        variant: "destructive",
+      });
+      setGameState(prev => ({ ...prev, isLoading: false }));
+      throw error;
+    }
+  }, [backend, toast]);
+
+  const submitAnswer = useCallback(async (questionId: string, answer: string) => {
+    try {
+      const response = await backend.game.submitAnswer({
+        sessionId: gameState.sessionId,
+        questionId,
+        answer: answer.trim()
+      });
+
+      if (response.isCorrect) {
+        setGameState(prev => ({ ...prev, score: prev.score + 1 }));
+      }
+      setGameState(prev => ({ ...prev, totalXP: response.newTotalXP }));
+
+      // Show feedback
+      toast({
+        title: response.isCorrect ? "Correct!" : "Incorrect",
+        description: response.isCorrect 
+          ? `+${response.xpEarned} XP earned!`
+          : `The correct answer was: ${response.correctAnswer}`,
+        variant: response.isCorrect ? "default" : "destructive",
+      });
+
+      return response;
+    } catch (error) {
+      console.error('Failed to submit answer:', error);
+      toast({
+        title: "Error",
+        description: "Failed to submit answer. Please try again.",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  }, [backend, gameState.sessionId, toast]);
+
+  const nextQuestion = useCallback(() => {
+    setGameState(prev => ({
+      ...prev,
+      currentQuestionIndex: prev.currentQuestionIndex + 1
+    }));
+  }, []);
+
+  return {
+    gameState,
+    startGame,
+    submitAnswer,
+    nextQuestion,
+    currentQuestion: gameState.questions[gameState.currentQuestionIndex],
+    progress: gameState.questions.length > 0 ? ((gameState.currentQuestionIndex) / gameState.questions.length) * 100 : 0,
+  };
+}
