@@ -20,12 +20,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // This function will now be the single source of truth for creating an authenticated client.
+  // It relies on the `token` state, which is managed within this context.
   const getAuthenticatedBackend = useCallback(() => {
     if (token) {
       return backend.with({ auth: `Bearer ${token}` });
     }
     return backend;
-  }, [token]);
+  }, [token]); // Dependency on `token` state ensures it's always fresh.
 
   const logout = useCallback(() => {
     setUser(null);
@@ -34,57 +36,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('bibleline_user');
   }, []);
 
+  // This function now uses the `token` from state directly.
+  // A guard clause prevents it from running if there's no token.
   const refreshUser = useCallback(async () => {
     if (!token) {
+      // Guard clause: Don't attempt to refresh if there's no token.
       return;
     }
     
     try {
+      // getAuthenticatedBackend() will now correctly use the `token` from state.
       const authedBackend = getAuthenticatedBackend();
       const profile = await authedBackend.auth.getProfile();
       setUser(profile);
       localStorage.setItem('bibleline_user', JSON.stringify(profile));
     } catch (error) {
       console.error('Failed to refresh user:', error);
+      // If token is invalid (e.g., expired), log the user out.
       logout();
     }
   }, [token, getAuthenticatedBackend, logout]);
 
+  // On initial load, hydrate state from localStorage.
   useEffect(() => {
     const storedToken = localStorage.getItem('bibleline_token');
     const storedUser = localStorage.getItem('bibleline_user');
-    if (storedToken && storedUser) {
+    if (storedToken) {
       setToken(storedToken);
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        // If user data is corrupt, clear it
-        localStorage.removeItem('bibleline_user');
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch {
+          localStorage.removeItem('bibleline_user');
+        }
       }
     }
     setIsLoading(false);
   }, []);
 
+  // When the token changes (on login/signup or initial load), refresh user data.
   useEffect(() => {
     if (token) {
       refreshUser();
     }
-  }, [token]);
+  }, [token, refreshUser]);
+
+  const setAuthData = (user: User, token: string) => {
+    localStorage.setItem('bibleline_token', token);
+    localStorage.setItem('bibleline_user', JSON.stringify(user));
+    setUser(user);
+    setToken(token); // This will trigger the useEffect to refresh the user data.
+  };
 
   const login = async (email: string, password: string) => {
     const response = await backend.auth.login({ email, password });
-    localStorage.setItem('bibleline_token', response.token);
-    localStorage.setItem('bibleline_user', JSON.stringify(response.user));
-    setUser(response.user);
-    setToken(response.token);
+    setAuthData(response.user, response.token);
   };
 
   const signup = async (username: string, email: string, password: string) => {
     const response = await backend.auth.signup({ username, email, password });
-    localStorage.setItem('bibleline_token', response.token);
-    localStorage.setItem('bibleline_user', JSON.stringify(response.user));
-    setUser(response.user);
-    setToken(response.token);
+    setAuthData(response.user, response.token);
   };
 
   if (isLoading) {

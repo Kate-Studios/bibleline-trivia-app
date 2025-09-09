@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '../contexts/AuthContext';
 import { useBackend } from '../hooks/useBackend';
-import { User, Crown, Zap, Target, Calendar, MessageSquare } from 'lucide-react';
+import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface GameStats {
