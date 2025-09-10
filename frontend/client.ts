@@ -89,8 +89,11 @@ export interface ClientOptions {
  * Import the endpoint handlers to derive the types for the client.
  */
 import {
-    login as api_auth_auth_login,
-    signup as api_auth_auth_signup
+    getProfile as api_auth_auth_getProfile,
+    syncUser as api_auth_auth_syncUser,
+    updateStreakAndLastPlayed as api_auth_auth_updateStreakAndLastPlayed,
+    updateXP as api_auth_auth_updateXP,
+    upgradeToPremium as api_auth_auth_upgradeToPremium
 } from "~backend/auth/auth";
 import {
     chatStream as api_auth_chat_chatStream,
@@ -99,12 +102,6 @@ import {
     getMessages as api_auth_chat_getMessages,
     sendMessage as api_auth_chat_sendMessage
 } from "~backend/auth/chat";
-import {
-    getProfile as api_auth_profile_getProfile,
-    updateStreakAndLastPlayed as api_auth_profile_updateStreakAndLastPlayed,
-    updateXP as api_auth_profile_updateXP,
-    upgradeToPremium as api_auth_profile_upgradeToPremium
-} from "~backend/auth/profile";
 
 export namespace auth {
 
@@ -118,9 +115,8 @@ export namespace auth {
             this.getChats = this.getChats.bind(this)
             this.getMessages = this.getMessages.bind(this)
             this.getProfile = this.getProfile.bind(this)
-            this.login = this.login.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
-            this.signup = this.signup.bind(this)
+            this.syncUser = this.syncUser.bind(this)
             this.updateStreakAndLastPlayed = this.updateStreakAndLastPlayed.bind(this)
             this.updateXP = this.updateXP.bind(this)
             this.upgradeToPremium = this.upgradeToPremium.bind(this)
@@ -169,19 +165,10 @@ export namespace auth {
         /**
          * Retrieves the user's profile information.
          */
-        public async getProfile(): Promise<ResponseType<typeof api_auth_profile_getProfile>> {
+        public async getProfile(): Promise<ResponseType<typeof api_auth_auth_getProfile>> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/profile`, {method: "GET", body: undefined})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_profile_getProfile>
-        }
-
-        /**
-         * Logs in an existing user.
-         */
-        public async login(params: RequestType<typeof api_auth_auth_login>): Promise<ResponseType<typeof api_auth_auth_login>> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI(`/auth/login`, {method: "POST", body: JSON.stringify(params)})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_login>
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_getProfile>
         }
 
         /**
@@ -194,39 +181,40 @@ export namespace auth {
         }
 
         /**
-         * Creates a new user account.
+         * syncUser is called by the frontend after a user signs in with Clerk.
+         * It creates or updates the user in our local database.
          */
-        public async signup(params: RequestType<typeof api_auth_auth_signup>): Promise<ResponseType<typeof api_auth_auth_signup>> {
+        public async syncUser(): Promise<ResponseType<typeof api_auth_auth_syncUser>> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI(`/auth/signup`, {method: "POST", body: JSON.stringify(params)})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_signup>
+            const resp = await this.baseClient.callTypedAPI(`/auth/sync`, {method: "POST", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_syncUser>
         }
 
         /**
          * Updates user streak based on last play date.
          */
-        public async updateStreakAndLastPlayed(): Promise<ResponseType<typeof api_auth_profile_updateStreakAndLastPlayed>> {
+        public async updateStreakAndLastPlayed(): Promise<ResponseType<typeof api_auth_auth_updateStreakAndLastPlayed>> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/streak`, {method: "POST", body: undefined})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_profile_updateStreakAndLastPlayed>
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_updateStreakAndLastPlayed>
         }
 
         /**
          * Updates user XP and handles level-up logic.
          */
-        public async updateXP(params: RequestType<typeof api_auth_profile_updateXP>): Promise<ResponseType<typeof api_auth_profile_updateXP>> {
+        public async updateXP(params: RequestType<typeof api_auth_auth_updateXP>): Promise<ResponseType<typeof api_auth_auth_updateXP>> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/update-xp`, {method: "POST", body: JSON.stringify(params)})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_profile_updateXP>
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_updateXP>
         }
 
         /**
          * Upgrades user to premium.
          */
-        public async upgradeToPremium(): Promise<ResponseType<typeof api_auth_profile_upgradeToPremium>> {
+        public async upgradeToPremium(): Promise<ResponseType<typeof api_auth_auth_upgradeToPremium>> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/upgrade-premium`, {method: "POST", body: undefined})
-            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_profile_upgradeToPremium>
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_upgradeToPremium>
         }
     }
 }
@@ -1085,4 +1073,4 @@ export enum ErrCode {
     Unauthenticated = "unauthenticated",
 }
 
-export default new Client(import.meta.env.VITE_CLIENT_TARGET || "http://localhost:4000", { requestInit: { credentials: "include" } });
+export default new Client(import.meta.env.VITE_CLIENT_TARGET, { requestInit: { credentials: "include" } });

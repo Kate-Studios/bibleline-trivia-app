@@ -1,7 +1,6 @@
 import { api, APIError, Header } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { hashPassword, verifyPassword } from "./password.js";
-import { signJWT, verifyJWT } from "./jwt.js"; // Assume your JWT utility exports these functions
 import { authHandler, AuthData as EncoreAuthData } from "encore.dev/auth";
 import { validateEmail, validateUsername, validatePassword, generateId, createValidationError, createNotFoundError } from "../shared/utils.js";
 
@@ -41,34 +40,22 @@ export interface AuthData extends EncoreAuthData {
   isPremium: boolean;
 }
 
-// JWT Auth handler validates the Authorization header.
+// Auth handler validates the Authorization header.
 export const handler = authHandler<{ authorization: Header<"Authorization"> }, AuthData>(async ({ authorization }) => {
-  console.log("Auth handler called with authorization header:", authorization);
-  console.log("Authorization header type:", typeof authorization);
-  console.log("Authorization header value:", authorization);
-  
   const token = authorization?.replace("Bearer ", "");
   if (!token) {
-    console.log("No token provided - authorization header was:", authorization);
     throw APIError.unauthenticated("missing token");
   }
 
-  let payload;
-  try {
-    payload = await verifyJWT(token); // Throws if invalid/expired
-  } catch (err) {
-    throw APIError.unauthenticated("invalid or expired token");
-  }
-
-  // Get user from DB to ensure they still exist
   const result = await db.queryRow`
-    SELECT id, username, is_premium
-    FROM users
-    WHERE id = ${payload.id}
+    SELECT u.id, u.username, u.is_premium
+    FROM users u
+    JOIN user_tokens t ON u.id = t.user_id
+    WHERE t.token = ${token} AND t.expires_at > NOW()
   `;
 
   if (!result) {
-    throw APIError.unauthenticated("user not found");
+    throw APIError.unauthenticated("invalid or expired token");
   }
 
   return {
@@ -104,19 +91,22 @@ export const signup = api<SignupRequest, AuthResponse>(
 
     const hashedPassword = await hashPassword(req.password);
     const userId = generateId();
+    const token = generateId();
 
     await db.exec`
       INSERT INTO users (id, username, email, password_hash, xp, streak, is_premium, created_at)
       VALUES (${userId}, ${req.username}, ${req.email}, ${hashedPassword}, 0, 0, false, NOW())
     `;
 
+    await db.exec`
+      INSERT INTO user_tokens (user_id, token, expires_at)
+      VALUES (${userId}, ${token}, NOW() + INTERVAL '30 days')
+    `;
+
     const user = await db.queryRow<User>`
       SELECT id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt"
       FROM users WHERE id = ${userId}
     `;
-
-    // Create JWT token
-    const token = await signJWT({ id: userId });
 
     return { user: user!, token };
   }
@@ -139,18 +129,21 @@ export const login = api<LoginRequest, AuthResponse>(
       throw APIError.unauthenticated("Invalid email or password");
     }
 
-    const user: User = {
-      id: userRow.id,
-      username: userRow.username,
-      email: userRow.email,
-      xp: userRow.xp,
-      streak: userRow.streak,
-      isPremium: userRow.is_premium,
-      createdAt: userRow.created_at
-    }
+    const token = generateId();
+    await db.exec`
+      INSERT INTO user_tokens (user_id, token, expires_at)
+      VALUES (${userRow.id}, ${token}, NOW() + INTERVAL '30 days')
+    `;
 
-    // Create JWT token
-    const token = await signJWT({ id: user.id });
+    const user: User = {
+        id: userRow.id,
+        username: userRow.username,
+        email: userRow.email,
+        xp: userRow.xp,
+        streak: userRow.streak,
+        isPremium: userRow.is_premium,
+        createdAt: userRow.created_at
+    }
 
     return { user, token };
   }
