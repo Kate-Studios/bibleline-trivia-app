@@ -27,19 +27,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const getAuthenticatedBackend = useCallback(() => {
-    if (token) {
-      console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
-      return backend.with({
-        requestInit: {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      });
-    }
-    return backend;
-  }, [token]);
+ const getAuthenticatedBackend = useCallback(() => {
+  if (token) {
+    console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
+    return backend.withHeaders({
+      Authorization: `Bearer ${token}`,
+    });
+  }
+  return backend;
+}, [token]);
+
 
   const logout = useCallback(() => {
     setUser(null);
