@@ -43,10 +43,13 @@ export interface AuthData extends EncoreAuthData {
 
 // JWT Auth handler validates the Authorization header.
 export const handler = authHandler<{ authorization: Header<"Authorization"> }, AuthData>(async ({ authorization }) => {
-  console.log("Auth handler called with authorization:", authorization);
+  console.log("Auth handler called with authorization header:", authorization);
+  console.log("Authorization header type:", typeof authorization);
+  console.log("Authorization header value:", authorization);
+  
   const token = authorization?.replace("Bearer ", "");
   if (!token) {
-    console.log("No token provided");
+    console.log("No token provided - authorization header was:", authorization);
     throw APIError.unauthenticated("missing token");
   }
 

@@ -25,19 +25,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const getAuthenticatedBackend = useCallback(() => {
     if (token) {
       console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
-      // Create a custom fetcher that adds the Authorization header to all requests
-      const authFetcher = async (url: string, init?: RequestInit) => {
-        const headers = new Headers(init?.headers);
-        headers.set('Authorization', `Bearer ${token}`);
-        console.log('Making authenticated request to:', url, 'with headers:', Object.fromEntries(headers));
-        
-        return fetch(url, {
-          ...init,
-          headers
-        });
-      };
       
-      return backend.with({ fetcher: authFetcher });
+      // Use the with method to add the Authorization header to all requests
+      return backend.with({
+        requestInit: {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      });
     }
     return backend;
   }, [token]); // Dependency on `token` state ensures it's always fresh.
@@ -61,12 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.log('Refreshing user with token:', token.substring(0, 20) + '...');
       // getAuthenticatedBackend() will now correctly use the `token` from state.
       const authedBackend = getAuthenticatedBackend();
+      console.log('Using authenticated backend client:', authedBackend);
       const profile = await authedBackend.auth.getProfile();
       setUser(profile);
       localStorage.setItem('bibleline_user', JSON.stringify(profile));
       console.log('User refreshed successfully:', profile);
     } catch (error) {
       console.error('Failed to refresh user:', error);
+      console.error('Error details:', error.message);
       // If token is invalid (e.g., expired), log the user out.
       logout();
     }
