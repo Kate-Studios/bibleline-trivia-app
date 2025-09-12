@@ -24,7 +24,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // It relies on the `token` state, which is managed within this context.
   const getAuthenticatedBackend = useCallback(() => {
     if (token) {
-      return backend.with({ auth: `Bearer ${token}` });
+      console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
+      
+      // Use the with method to add the Authorization header to all requests
+      return backend.with({
+        requestInit: {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      });
     }
     return backend;
   }, [token]); // Dependency on `token` state ensures it's always fresh.
@@ -45,13 +54,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     try {
+      console.log('Refreshing user with token:', token.substring(0, 20) + '...');
       // getAuthenticatedBackend() will now correctly use the `token` from state.
       const authedBackend = getAuthenticatedBackend();
+      console.log('Using authenticated backend client:', authedBackend);
       const profile = await authedBackend.auth.getProfile();
       setUser(profile);
       localStorage.setItem('bibleline_user', JSON.stringify(profile));
+      console.log('User refreshed successfully:', profile);
     } catch (error) {
       console.error('Failed to refresh user:', error);
+      console.error('Error details:', error.message);
       // If token is invalid (e.g., expired), log the user out.
       logout();
     }
@@ -89,8 +102,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    const response = await backend.auth.login({ email, password });
-    setAuthData(response.user, response.token);
+    try {
+      const response = await backend.auth.login({ email, password });
+      console.log('Login successful, token received:', response.token.substring(0, 20) + '...');
+      setAuthData(response.user, response.token);
+    } catch (error) {
+      console.error('Login failed:', error);
+      throw error;
+    }
   };
 
   const signup = async (username: string, email: string, password: string) => {

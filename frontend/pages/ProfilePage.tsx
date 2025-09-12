@@ -16,17 +16,17 @@ interface GameStats {
 }
 
 export function ProfilePage() {
-  const { user, refreshUser } = useAuth();
+  const { user, isAuthenticated, refreshUser } = useAuth();
   const backend = useBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
-      if (!user) return;
+      if (!user || !isAuthenticated) return;
+
       setIsLoading(true);
       try {
-        // Use Promise.all to fetch in parallel
         const [statsResponse] = await Promise.all([
           backend.game.getGameStats(),
           refreshUser()
@@ -40,7 +40,11 @@ export function ProfilePage() {
     };
 
     loadData();
-  }, [user?.id, backend, refreshUser]);
+  }, [user?.id, isAuthenticated, backend, refreshUser]);
+
+  if (!isAuthenticated) {
+    return <div className="text-center text-slate-400">Please log in to view your profile.</div>;
+  }
 
   if (!user) return null;
 
@@ -64,7 +68,11 @@ export function ProfilePage() {
         <div className="space-y-2">
           <h1 className="text-3xl font-bold flex items-center justify-center gap-2 text-slate-100">
             {user.username}
-            {user.isPremium && <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300">Premium</Badge>}
+            {user.isPremium && (
+              <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300">
+                Premium
+              </Badge>
+            )}
           </h1>
           <p className="text-slate-400">{user.email}</p>
           <p className="text-sm text-slate-400">
@@ -144,6 +152,7 @@ export function ProfilePage() {
           </CardContent>
         </Card>
 
+        {/* Streak Card */}
         <Card className="bg-slate-800 border-slate-700">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">

@@ -7,8 +7,8 @@ export function validateEmail(email: string): boolean {
 }
 
 export function validateUsername(username: string): boolean {
-  // Username should be 3-20 characters, alphanumeric and underscores only
-  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+  // Username should be 3-20 characters, alphanumeric, underscores, and spaces allowed
+  const usernameRegex = /^[a-zA-Z0-9_\s]{3,20}$/;
   return usernameRegex.test(username);
 }
 
