@@ -4,7 +4,7 @@ import React, {
   useState,
   useEffect,
   ReactNode,
-  useCallback
+  useCallback,
 } from 'react';
 import backend from '~backend/client';
 import type { User } from '~backend/auth/auth';
@@ -33,9 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return backend.with({
         requestInit: {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+            Authorization: `Bearer ${token}`,
+          },
+        },
       });
     }
     return backend;
@@ -53,10 +53,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       console.log('Refreshing user with token:', token.substring(0, 20) + '...');
-      const authedBackend = getAuthenticatedBackend();
-      const profile = await authedBackend.auth.getProfile();
+      console.log('Auth Header:', `Bearer ${token}`);
 
-      // ✅ Sanitize profile before saving
+      const profile = await getAuthenticatedBackend().auth.getProfile();
+
       const cleanProfile: User = {
         id: profile.id,
         username: profile.username,
@@ -156,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signup,
         logout,
         refreshUser,
-        getAuthenticatedBackend
+        getAuthenticatedBackend,
       }}
     >
       {children}
