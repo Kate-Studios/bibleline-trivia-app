@@ -44,8 +44,10 @@ async function signJWT(payload: JWTPayload): Promise<string> {
 
 async function verifyJWT(token: string): Promise<JWTPayload> {
   try {
+    console.log("Verifying JWT token:", token.substring(0, 20) + "...");
     const parts = token.split('.');
     if (parts.length !== 3) {
+      console.log("Invalid token format - expected 3 parts, got:", parts.length);
       throw new Error('Invalid token format');
     }
 

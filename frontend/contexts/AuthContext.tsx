@@ -24,10 +24,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // It relies on the `token` state, which is managed within this context.
   const getAuthenticatedBackend = useCallback(() => {
     if (token) {
-      // Create a custom fetcher that adds the Authorization header
+      console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
+      // Create a custom fetcher that adds the Authorization header to all requests
       const authFetcher = async (url: string, init?: RequestInit) => {
         const headers = new Headers(init?.headers);
         headers.set('Authorization', `Bearer ${token}`);
+        console.log('Making authenticated request to:', url, 'with headers:', Object.fromEntries(headers));
         
         return fetch(url, {
           ...init,
