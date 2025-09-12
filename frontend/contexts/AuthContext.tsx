@@ -24,7 +24,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // It relies on the `token` state, which is managed within this context.
   const getAuthenticatedBackend = useCallback(() => {
     if (token) {
-      return backend.with({ auth: `Bearer ${token}` });
+      return backend.with({ 
+        requestInit: { 
+          headers: { 
+            Authorization: `Bearer ${token}` 
+          } 
+        } 
+      });
     }
     return backend;
   }, [token]); // Dependency on `token` state ensures it's always fresh.
