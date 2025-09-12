@@ -1,36 +1,68 @@
-import React, { createContext, useContext, useState } from 'react';
-import { Backend } from '../api/backend.gen'; // Update path if needed
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { Backend } from '../api/backend.gen'; // Adjust import if needed
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
-  // Assume you have token state logic elsewhere, or fallback to localStorage
-  const [token, setToken] = useState(localStorage.getItem('jwt'));
+  const [token, setToken] = useState(() => localStorage.getItem('jwt'));
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      return null;
+    }
+  });
 
-  // Call this after login/signup to update token
-  const saveToken = (jwt) => {
+  const saveToken = useCallback((jwt) => {
     setToken(jwt);
     localStorage.setItem('jwt', jwt);
-  };
+  }, []);
 
-  function getAuthenticatedBackend() {
-    // Always get the latest token from state or localStorage
+  const saveUser = useCallback((userData) => {
+    const safeUser = {
+      id: userData.id,
+      email: userData.email,
+      username: userData.username,
+      xp: userData.xp,
+      streak: userData.streak,
+      isPremium: userData.isPremium,
+      createdAt: userData.createdAt,
+    };
+    setUser(safeUser);
+    localStorage.setItem('user', JSON.stringify(safeUser));
+  }, []);
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem('jwt');
+    localStorage.removeItem('user');
+  }, []);
+
+  const getAuthenticatedBackend = useCallback(() => {
     const jwt = token || localStorage.getItem('jwt');
     return Backend.withHeaders({
       Authorization: jwt ? `Bearer ${jwt}` : '',
     });
-  }
-
-  // ...other auth logic...
+  }, [token]);
 
   return (
-    <AuthContext.Provider value={{ getAuthenticatedBackend, saveToken, token }}>
+    <AuthContext.Provider value={{
+      token,
+      user,
+      saveToken,
+      saveUser,
+      logout,
+      getAuthenticatedBackend,
+      isAuthenticated: !!token
+    }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-// Usage in your hook:
 export function useAuth() {
-  return useContext(AuthContext);
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
 }
