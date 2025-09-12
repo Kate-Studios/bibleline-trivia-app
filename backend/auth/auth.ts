@@ -50,7 +50,7 @@ export const handler = authHandler<{ authorization: Header<"Authorization"> }, A
 
   let payload;
   try {
-    payload = verifyJWT(token); // Throws if invalid/expired
+    payload = await verifyJWT(token); // Throws if invalid/expired
   } catch (err) {
     throw APIError.unauthenticated("invalid or expired token");
   }
@@ -111,7 +111,7 @@ export const signup = api<SignupRequest, AuthResponse>(
     `;
 
     // Create JWT token
-    const token = signJWT({ id: userId });
+    const token = await signJWT({ id: userId });
 
     return { user: user!, token };
   }
@@ -145,7 +145,7 @@ export const login = api<LoginRequest, AuthResponse>(
     }
 
     // Create JWT token
-    const token = signJWT({ id: user.id });
+    const token = await signJWT({ id: user.id });
 
     return { user, token };
   }

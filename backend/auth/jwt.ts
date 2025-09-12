@@ -22,7 +22,7 @@ function base64UrlDecode(str: string): string {
   return atob(str);
 }
 
-function signJWT(payload: JWTPayload): string {
+async function signJWT(payload: JWTPayload): Promise<string> {
   const header = { alg: 'HS256', typ: 'JWT' };
   const now = Math.floor(Date.now() / 1000);
   
@@ -42,7 +42,7 @@ function signJWT(payload: JWTPayload): string {
   return `${data}.${signature}`;
 }
 
-function verifyJWT(token: string): JWTPayload {
+async function verifyJWT(token: string): Promise<JWTPayload> {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) {
