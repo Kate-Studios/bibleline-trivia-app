@@ -21,8 +21,8 @@ export function BadgesPage() {
       if (!user) return;
       
       try {
-        const authedBackend = getAuthenticatedBackend();
-        const response = await authedBackend.badges.getBadges({ 
+        const backend = getAuthenticatedBackend();
+        const response = await backend.badges.getBadges({ 
           rarity: rarityFilter === 'all' ? undefined : rarityFilter,
           premiumOnly: showPremiumOnly || undefined
         });

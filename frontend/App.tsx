@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
+import { ClerkProvider } from '@clerk/clerk-react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { clerkPublishableKey } from './config';
+
 import { Header } from './components/Header';
 import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { SignupPage } from './pages/SignupPage';
+import { SignInPage } from './pages/SignInPage';
+import { SignUpPage } from './pages/SignUpPage';
 import { GamePage } from './pages/GamePage';
 import { ResultsPage } from './pages/ResultsPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -13,8 +18,39 @@ import { BadgesPage } from './pages/BadgesPage';
 import { ChatPage } from './pages/ChatPage';
 import { PremiumPage } from './pages/PremiumPage';
 
+if (!clerkPublishableKey) {
+  throw new Error("Missing Clerk Publishable Key. Please add it to frontend/config.ts");
+}
+
+const queryClient = new QueryClient();
+
+function App() {
+  return (
+    <ClerkProvider publishableKey={clerkPublishableKey}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Router>
+            <AppRoutes />
+          </Router>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
+
 function AppRoutes() {
-  const { isAuthenticated } = useAuth();
+  const { isSignedIn, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
+          <p className="text-slate-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100">
@@ -22,38 +58,19 @@ function AppRoutes() {
       <main className="container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route 
-            path="/login" 
-            element={isAuthenticated ? <Navigate to="/" /> : <LoginPage />} 
-          />
-          <Route 
-            path="/signup" 
-            element={isAuthenticated ? <Navigate to="/" /> : <SignupPage />} 
-          />
-          <Route 
-            path="/game" 
-            element={isAuthenticated ? <GamePage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/results" 
-            element={isAuthenticated ? <ResultsPage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/profile" 
-            element={isAuthenticated ? <ProfilePage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/badges" 
-            element={isAuthenticated ? <BadgesPage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/chat" 
-            element={isAuthenticated ? <ChatPage /> : <Navigate to="/login" />} 
-          />
-          <Route 
-            path="/premium" 
-            element={isAuthenticated ? <PremiumPage /> : <Navigate to="/login" />} 
-          />
+          <Route path="/sign-in/*" element={<SignInPage />} />
+          <Route path="/sign-up/*" element={<SignUpPage />} />
+          
+          <Route path="/game" element={isSignedIn ? <GamePage /> : <Navigate to="/sign-in" />} />
+          <Route path="/results" element={isSignedIn ? <ResultsPage /> : <Navigate to="/sign-in" />} />
+          <Route path="/profile" element={isSignedIn ? <ProfilePage /> : <Navigate to="/sign-in" />} />
+          <Route path="/badges" element={isSignedIn ? <BadgesPage /> : <Navigate to="/sign-in" />} />
+          <Route path="/chat" element={isSignedIn ? <ChatPage /> : <Navigate to="/sign-in" />} />
+          <Route path="/premium" element={isSignedIn ? <PremiumPage /> : <Navigate to="/sign-in" />} />
+
+          {/* Redirect old auth routes */}
+          <Route path="/login" element={<Navigate to="/sign-in" />} />
+          <Route path="/signup" element={<Navigate to="/sign-up" />} />
         </Routes>
       </main>
       <Toaster />
@@ -61,12 +78,4 @@ function AppRoutes() {
   );
 }
 
-export default function App() {
-  return (
-    <Router>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </Router>
-  );
-}
+export default App;

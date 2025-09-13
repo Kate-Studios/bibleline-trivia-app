@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { useBackend } from './useBackend';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import type { Question, QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
 
@@ -13,7 +13,7 @@ interface GameSessionState {
 }
 
 export function useGameSession() {
-  const backend = useBackend();
+  const { getAuthenticatedBackend } = useAuth();
   const { toast } = useToast();
 
   const [gameState, setGameState] = useState<GameSessionState>({
@@ -31,6 +31,7 @@ export function useGameSession() {
     questionCount: number;
   }) => {
     setGameState(prev => ({ ...prev, isLoading: true }));
+    const backend = getAuthenticatedBackend();
     
     try {
       const response = await backend.game.startGame({
@@ -59,9 +60,10 @@ export function useGameSession() {
       setGameState(prev => ({ ...prev, isLoading: false }));
       throw error;
     }
-  }, [backend, toast]);
+  }, [getAuthenticatedBackend, toast]);
 
   const submitAnswer = useCallback(async (questionId: string, answer: string) => {
+    const backend = getAuthenticatedBackend();
     try {
       const response = await backend.game.submitAnswer({
         sessionId: gameState.sessionId,
@@ -93,7 +95,7 @@ export function useGameSession() {
       });
       throw error;
     }
-  }, [backend, gameState.sessionId, toast]);
+  }, [getAuthenticatedBackend, gameState.sessionId, toast]);
 
   const nextQuestion = useCallback(() => {
     setGameState(prev => ({

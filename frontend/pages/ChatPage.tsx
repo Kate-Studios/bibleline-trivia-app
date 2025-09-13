@@ -18,7 +18,6 @@ export function ChatPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const authedBackend = getAuthenticatedBackend();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -30,8 +29,9 @@ export function ChatPage() {
 
   const loadChats = async () => {
     if (!user) return;
+    const backend = getAuthenticatedBackend();
     try {
-      const response = await authedBackend.auth.getChats();
+      const response = await backend.auth.getChats();
       setChats(response.chats);
     } catch (error) {
       console.error('Failed to load chats:', error);
@@ -50,17 +50,18 @@ export function ChatPage() {
 
     let stream: any;
     let isMounted = true;
+    const backend = getAuthenticatedBackend();
 
     const connect = async () => {
       try {
         // Load initial messages
-        const response = await authedBackend.auth.getMessages({ chatId: selectedChat.id });
+        const response = await backend.auth.getMessages({ chatId: selectedChat.id });
         if (isMounted) {
           setMessages(response.messages);
         }
 
         // Establish WebSocket connection
-        stream = await authedBackend.auth.chatStream({ chatId: selectedChat.id });
+        stream = await backend.auth.chatStream({ chatId: selectedChat.id });
 
         for await (const message of stream) {
           if (!isMounted) break;
@@ -86,14 +87,15 @@ export function ChatPage() {
       isMounted = false;
       stream?.close();
     };
-  }, [selectedChat, authedBackend, toast]);
+  }, [selectedChat, getAuthenticatedBackend, toast]);
 
   const sendMessage = async () => {
     if (!selectedChat || !newMessage.trim() || isSending) return;
+    const backend = getAuthenticatedBackend();
 
     setIsSending(true);
     try {
-      await authedBackend.auth.sendMessage({
+      await backend.auth.sendMessage({
         chatId: selectedChat.id,
         content: newMessage.trim()
       });

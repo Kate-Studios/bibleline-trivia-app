@@ -4,13 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/AuthContext';
-import { useBackend } from '../hooks/useBackend';
-import { Crown, Check, Users, Trophy, Star, Zap } from 'lucide-react';
+import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function PremiumPage() {
-  const { user, refreshUser } = useAuth();
-  const backend = useBackend();
+  const { user, refreshUser, getAuthenticatedBackend } = useAuth();
+  const backend = getAuthenticatedBackend();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
 

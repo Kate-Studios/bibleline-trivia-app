@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 
 export function HomePage() {
-  const { isAuthenticated } = useAuth();
+  const { isSignedIn } = useAuth();
 
   return (
     <div className="space-y-12">
@@ -21,7 +21,7 @@ export function HomePage() {
           </p>
         </div>
         
-        {isAuthenticated ? (
+        {isSignedIn ? (
           <Link to="/game">
             <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
               <Zap className="mr-2 h-5 w-5" />
@@ -30,12 +30,12 @@ export function HomePage() {
           </Link>
         ) : (
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/signup">
+            <Link to="/sign-up">
               <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
                 Get Started
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/sign-in">
               <Button variant="outline" size="lg" className="text-lg px-8 py-6 border-slate-600 text-slate-200 hover:bg-slate-700">
                 Login
               </Button>

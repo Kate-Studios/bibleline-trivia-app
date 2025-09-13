@@ -3,9 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '../contexts/AuthContext';
-import { useBackend } from '../hooks/useBackend';
 import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useUser } from '@clerk/clerk-react';
 
 interface GameStats {
   totalGamesPlayed: number;
@@ -16,14 +16,15 @@ interface GameStats {
 }
 
 export function ProfilePage() {
-  const { user, isAuthenticated, refreshUser } = useAuth();
-  const backend = useBackend();
+  const { user: appUser, isSignedIn, refreshUser, getAuthenticatedBackend } = useAuth();
+  const { user: clerkUser } = useUser();
+  const backend = getAuthenticatedBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
-      if (!user || !isAuthenticated) return;
+      if (!appUser || !isSignedIn) return;
 
       setIsLoading(true);
       try {
@@ -40,43 +41,43 @@ export function ProfilePage() {
     };
 
     loadData();
-  }, [user?.id, isAuthenticated, backend, refreshUser]);
+  }, [appUser?.id, isSignedIn, backend, refreshUser]);
 
-  if (!isAuthenticated) {
+  if (!isSignedIn) {
     return <div className="text-center text-slate-400">Please log in to view your profile.</div>;
   }
 
-  if (!user) return null;
+  if (!appUser || !clerkUser) return (
+    <div className="text-center text-slate-400">Loading profile...</div>
+  );
 
-  const currentLevel = Math.floor(user.xp / 100);
+  const currentLevel = Math.floor(appUser.xp / 100);
   const xpForNextLevel = (currentLevel + 1) * 100;
-  const xpProgress = ((user.xp % 100) / 100) * 100;
+  const xpProgress = ((appUser.xp % 100) / 100) * 100;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="text-center space-y-4">
         <div className="flex justify-center">
           <div className="relative">
-            <div className="w-24 h-24 bg-slate-800 border-2 border-slate-700 rounded-full flex items-center justify-center">
-              <User className="h-12 w-12 text-sky-400" />
-            </div>
-            {user.isPremium && (
+            <img src={clerkUser.imageUrl} alt={clerkUser.username || 'User'} className="w-24 h-24 rounded-full border-2 border-sky-400" />
+            {appUser.isPremium && (
               <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400" />
             )}
           </div>
         </div>
         <div className="space-y-2">
           <h1 className="text-3xl font-bold flex items-center justify-center gap-2 text-slate-100">
-            {user.username}
-            {user.isPremium && (
+            {appUser.username}
+            {appUser.isPremium && (
               <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300">
                 Premium
               </Badge>
             )}
           </h1>
-          <p className="text-slate-400">{user.email}</p>
+          <p className="text-slate-400">{appUser.email}</p>
           <p className="text-sm text-slate-400">
-            Member since {new Date(user.createdAt).toLocaleDateString()}
+            Member since {new Date(appUser.createdAt).toLocaleDateString()}
           </p>
         </div>
       </div>
@@ -93,17 +94,17 @@ export function ProfilePage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-2xl font-bold text-slate-100">Level {currentLevel}</p>
-              <p className="text-sm text-slate-400">{user.xp} XP total</p>
+              <p className="text-sm text-slate-400">{appUser.xp} XP total</p>
             </div>
             <div className="text-right">
               <p className="text-sm text-slate-400">Next level</p>
-              <p className="font-medium text-slate-200">{xpForNextLevel - user.xp} XP to go</p>
+              <p className="font-medium text-slate-200">{xpForNextLevel - appUser.xp} XP to go</p>
             </div>
           </div>
           <div className="space-y-2">
             <Progress value={xpProgress} className="w-full [&>div]:bg-sky-500 bg-slate-700" />
             <div className="flex justify-between text-xs text-slate-400">
-              <span>{user.xp % 100} XP</span>
+              <span>{appUser.xp % 100} XP</span>
               <span>100 XP</span>
             </div>
           </div>
@@ -163,14 +164,14 @@ export function ProfilePage() {
           </CardHeader>
           <CardContent>
             <div className="text-center space-y-4">
-              <div className="text-4xl font-bold text-orange-400">{user.streak}</div>
+              <div className="text-4xl font-bold text-orange-400">{appUser.streak}</div>
               <p className="text-slate-400">
-                {user.streak === 1 ? 'day' : 'days'} in a row
+                {appUser.streak === 1 ? 'day' : 'days'} in a row
               </p>
-              {user.streak > 0 && (
+              {appUser.streak > 0 && (
                 <div className="text-sm text-slate-400">
-                  {user.streak >= 7 ? "Amazing dedication! 🔥" 
-                   : user.streak >= 3 ? "Keep it up! 💪"
+                  {appUser.streak >= 7 ? "Amazing dedication! 🔥" 
+                   : appUser.streak >= 3 ? "Keep it up! 💪"
                    : "Great start! ⭐"}
                 </div>
               )}
