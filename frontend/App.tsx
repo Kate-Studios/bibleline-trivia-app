@@ -19,7 +19,7 @@ import { ChatPage } from './pages/ChatPage';
 import { PremiumPage } from './pages/PremiumPage';
 
 if (!clerkPublishableKey) {
-  throw new Error("Missing Clerk Publishable Key. Please add it to frontend/config.ts");
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY. Please set it in your frontend/.env.local file.");
 }
 
 const queryClient = new QueryClient();

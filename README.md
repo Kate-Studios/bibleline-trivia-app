@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/22247057/README.md)
 # BibleLine Trivia App
 
 **BibleLine** is a mobile-friendly, KJV-only Bible trivia game designed to help users engage with Scripture daily. With game modes, XP, badges, and chat features, BibleLine makes studying the Bible fun, interactive, and community-driven.
@@ -16,60 +15,73 @@
   - Group chat (max 5 users per room)
 
 - 🏅 **Badges & Achievements**
-  - 20 badges total (Common to Epic)
-  - 10 exclusive premium badges
+  - 22 badges total (Common to Epic)
+  - 4 exclusive premium badges
 
 - 📖 **Trivia Database**
   - 200+ hand-curated KJV-only Bible questions (expanding to 3,000)
   - Age-appropriate content for kids, teens, and adults
 
 - 🔐 **Authentication**
-  - Secure login system using Leap’s built-in auth
+  - Secure sign-up and login powered by [Clerk](https://clerk.com).
 
-- 💎 **Premium Tier** ($4.99/month)
-  - Access to exclusive group chat and rare badges
-  - Premium does NOT include unlimited questions or AI chat
+- 💎 **Premium Tier**
+  - Access to exclusive group chat and rare badges.
 
 - 📱 **Progressive Web App (PWA)** ready
 
 ## 🔧 Tech Stack
 
-- Frontend: React + TypeScript (via Leap.dev)
-- Backend: Leap Internal DB + Auth (no Firebase)
-- Hosting: Leap
-- Source Control: GitHub
-- Future Tools: Stripe (for subscriptions), Brevo (emails)
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS
+- **Backend**: Encore.ts
+- **Authentication**: Clerk
+- **Database**: PostgreSQL
 
 ## 📁 Project Structure
 
 ```
 📦 bibleline-trivia-app
- ┣ 📂client        → Frontend code (React + TSX)
- ┣ 📂server        → Backend routes, question logic, chat handling
- ┣ 📂shared        → Type definitions and shared utilities
- ┣ 📂functions     → Cloud functions (API handler)
- ┣ 📜 firebase.json
- ┣ 📜 package.json
- ┣ 📜 tailwind.config.ts
- ┗ 📜 tsconfig.json
+ ┣ 📂backend       → Encore.ts backend services
+ ┃ ┣ 📂auth        → Authentication and user management
+ ┃ ┣ 📂game        → Game logic and state
+ ┃ ┣ 📂trivia      → Question database
+ ┃ ┗ 📂badges      → Badge and achievement system
+ ┣ 📂frontend      → React + TypeScript frontend
+ ┃ ┣ 📂components  → Reusable UI components
+ ┃ ┣ 📂contexts    → React contexts (e.g., AuthContext)
+ ┃ ┣ 📂hooks       → Custom React hooks
+ ┃ ┣ 📂pages       → Page components for routing
+ ┃ ┗ 📜 App.tsx     → Main application component
+ ┣ 📜 README.md
+ ┗ 📜 ... other config files
 ```
 
 ## 🚀 Getting Started
 
-To run locally:
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/your-username/bibleline-trivia-app.git
+    cd bibleline-trivia-app
+    ```
 
-```bash
-git clone https://github.com/KateStudios/bibleline-trivia-app.git
-cd bibleline-trivia-app
-npm install
-npm run dev
-```
+2.  **Set up Environment Variables:**
+    - Create a file named `frontend/.env.local`.
+    - Add your Clerk Publishable Key to this file:
+      ```
+      VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+      ```
+    - In the Leap UI, go to the **Secrets** tab and add a secret named `ClerkSecretKey` with your Clerk Secret Key. You can find your keys on the [Clerk Dashboard](https://dashboard.clerk.com/last-active?path=api-keys).
+
+3.  **Run the application:**
+    Open a terminal and run:
+    ```bash
+    encore run
+    ```
+    This will start both the backend and the frontend development server.
 
 ## 🔄 Deployment
 
-This app is auto-deployed from GitHub via Leap’s GitHub integration. Any push to the `main` branch updates the live app at:
-
-👉 [https://bibleline-trivia-app.lp.dev](https://bibleline-trivia-app.lp.dev)
+This app is auto-deployed from GitHub via Leap’s GitHub integration. Any push to the `main` branch updates the live app.
 
 ## 🙌 Contributing
 
