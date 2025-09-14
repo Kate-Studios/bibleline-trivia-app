@@ -18,13 +18,32 @@ import { BadgesPage } from './pages/BadgesPage';
 import { ChatPage } from './pages/ChatPage';
 import { PremiumPage } from './pages/PremiumPage';
 
-if (!clerkPublishableKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY. Please set it in your frontend/.env.local file.");
-}
-
 const queryClient = new QueryClient();
 
 function App() {
+  // Check if Clerk publishable key is available
+  if (!clerkPublishableKey) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center space-y-4 p-8">
+          <h1 className="text-2xl font-bold text-red-400">Configuration Error</h1>
+          <p className="text-slate-300 max-w-md">
+            Missing VITE_CLERK_PUBLISHABLE_KEY environment variable.
+          </p>
+          <div className="text-sm text-slate-400 bg-slate-800 p-4 rounded-lg text-left">
+            <p className="font-medium mb-2">To fix this:</p>
+            <ol className="list-decimal list-inside space-y-1">
+              <li>Create a <code className="bg-slate-700 px-1 rounded">frontend/.env.local</code> file</li>
+              <li>Add: <code className="bg-slate-700 px-1 rounded">VITE_CLERK_PUBLISHABLE_KEY=your_key_here</code></li>
+              <li>Get your key from the <a href="https://dashboard.clerk.com" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">Clerk Dashboard</a></li>
+              <li>Restart the development server</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ClerkProvider publishableKey={clerkPublishableKey}>
       <QueryClientProvider client={queryClient}>

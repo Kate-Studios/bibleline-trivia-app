@@ -5,4 +5,10 @@
 // and add the following line:
 // VITE_CLERK_PUBLISHABLE_KEY=your_publishable_key_here
 
-export const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+export const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "";
+
+// Log for debugging (remove in production)
+if (import.meta.env.DEV) {
+  console.log('Clerk publishable key loaded:', clerkPublishableKey ? 'Yes' : 'No');
+  console.log('Environment variables:', import.meta.env);
+}

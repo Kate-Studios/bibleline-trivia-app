@@ -29,16 +29,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const authedBackend = useMemo(() => {
     return backend.with({
       auth: async () => {
-        const token = await getToken();
-        if (!token) return null;
-        return { authorization: `Bearer ${token}` };
+        try {
+          const token = await getToken();
+          if (!token) return null;
+          return { authorization: `Bearer ${token}` };
+        } catch (error) {
+          console.error('Failed to get auth token:', error);
+          return null;
+        }
       },
     });
   }, [getToken]);
 
   // Sync user with our backend when Clerk user signs in
   useEffect(() => {
-    if (isSignedIn && clerkUser) {
+    if (isSignedIn && clerkUser && isClerkLoaded && isUserLoaded) {
       const sync = async () => {
         try {
           console.log("Syncing user with backend...");
@@ -52,13 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       sync();
     }
-  }, [isSignedIn, clerkUser?.id, authedBackend, queryClient]);
+  }, [isSignedIn, clerkUser?.id, authedBackend, queryClient, isClerkLoaded, isUserLoaded]);
 
   // Fetch user profile from our backend
   const { data: user, isLoading: isProfileLoading, refetch } = useQuery<UserProfile | null>({
     queryKey: ['userProfile'],
     queryFn: async () => {
-      if (!isSignedIn) return null;
+      if (!isSignedIn || !isClerkLoaded) return null;
       try {
         return await authedBackend.auth.getProfile();
       } catch (error) {
@@ -66,8 +71,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    enabled: !!isSignedIn,
+    enabled: !!isSignedIn && isClerkLoaded,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: (failureCount, error: any) => {
+      // Don't retry if it's an auth error
+      if (error?.code === 'unauthenticated') return false;
+      return failureCount < 3;
+    },
   });
 
   const getAuthenticatedBackend = useCallback(() => {
