@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
+import { supabase } from '../lib/supabaseClient';
 
 interface GameStats {
   totalGamesPlayed: number;
@@ -15,11 +16,19 @@ interface GameStats {
   currentStreak: number;
 }
 
+interface SupabaseUserStats {
+  id: string;
+  email: string;
+  created_at: string;
+  // Add other fields as needed
+}
+
 export function ProfilePage() {
   const { user: appUser, isSignedIn, refreshUser, getAuthenticatedBackend } = useAuth();
   const { user: clerkUser } = useUser();
   const backend = getAuthenticatedBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
+  const [supabaseUser, setSupabaseUser] = useState<SupabaseUserStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -28,11 +37,41 @@ export function ProfilePage() {
 
       setIsLoading(true);
       try {
+        // Load game stats from backend
         const [statsResponse] = await Promise.all([
           backend.game.getGameStats(),
           refreshUser()
         ]);
         setStats(statsResponse);
+
+        // Test Supabase connection by getting current user
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error) {
+          console.log('Supabase auth error (expected for now):', error.message);
+        } else if (user) {
+          console.log('Supabase user found:', user);
+          setSupabaseUser(user as any);
+        } else {
+          console.log('No Supabase user session found');
+        }
+
+        // Test Supabase by attempting to fetch from a hypothetical user_stats table
+        try {
+          const { data, error } = await supabase
+            .from('user_stats')
+            .select('*')
+            .eq('user_id', appUser.id)
+            .single();
+          
+          if (error) {
+            console.log('Supabase query error (expected if table doesn\'t exist):', error.message);
+          } else {
+            console.log('Supabase user_stats data:', data);
+          }
+        } catch (supabaseError) {
+          console.log('Supabase connection test completed. Error expected if no tables exist yet:', supabaseError);
+        }
+
       } catch (error) {
         console.error('Failed to load profile data:', error);
       } finally {
@@ -81,6 +120,11 @@ export function ProfilePage() {
           <p className="text-sm text-slate-400">
             Member since {new Date(appUser.createdAt).toLocaleDateString()}
           </p>
+          {supabaseUser && (
+            <p className="text-xs text-green-400">
+              ✓ Supabase connected (User ID: {supabaseUser.id.substring(0, 8)}...)
+            </p>
+          )}
         </div>
       </div>
 
