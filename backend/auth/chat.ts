@@ -110,10 +110,11 @@ export const sendMessage = api<SendMessageRequest, { messageId: string }>(
   async (req) => {
     const currentUser = getAuthData()!;
 
-    // Verify user is participant in the chat
-    const participant = await db.queryRow`
-      SELECT id FROM chat_participants 
-      WHERE chat_id = ${req.chatId} AND user_id = ${currentUser.userID}
+    // Verify user is participant in the chat and get their username
+    const participant = await db.queryRow<{ username: string }>`
+      SELECT u.username FROM chat_participants cp
+      JOIN users u ON u.id = cp.user_id
+      WHERE cp.chat_id = ${req.chatId} AND cp.user_id = ${currentUser.userID}
     `;
 
     if (!participant) {
@@ -133,7 +134,7 @@ export const sendMessage = api<SendMessageRequest, { messageId: string }>(
       id: messageId,
       chatId: req.chatId,
       senderId: currentUser.userID,
-      senderUsername: currentUser.username,
+      senderUsername: participant.username,
       content: req.content,
       sentAt: sentAt,
     });

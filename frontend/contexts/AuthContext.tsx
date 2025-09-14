@@ -1,145 +1,92 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  ReactNode,
+  useCallback,
+  useMemo,
+} from 'react';
+import { useAuth as useClerkAuth, useUser } from '@clerk/clerk-react';
 import backend from '~backend/client';
-import type { User } from '~backend/auth/auth';
+import type { UserProfile } from '~backend/auth/auth';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (username: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
-  refreshUser: () => Promise<void>;
+  user: UserProfile | null | undefined; // user from our DB
+  isSignedIn: boolean;
+  isLoading: boolean;
   getAuthenticatedBackend: () => typeof backend;
+  refreshUser: () => Promise<any>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { getToken, isSignedIn, isLoaded: isClerkLoaded } = useClerkAuth();
+  const { user: clerkUser, isLoaded: isUserLoaded } = useUser();
+  const queryClient = useQueryClient();
 
-  // This function will now be the single source of truth for creating an authenticated client.
-  // It relies on the `token` state, which is managed within this context.
-  const getAuthenticatedBackend = useCallback(() => {
-    if (token) {
-      console.log('Creating authenticated client with token:', token.substring(0, 20) + '...');
-      
-      // Use the with method to add the Authorization header to all requests
-      return backend.with({
-        requestInit: {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      });
-    }
-    return backend;
-  }, [token]); // Dependency on `token` state ensures it's always fresh.
+  const authedBackend = useMemo(() => {
+    return backend.with({
+      auth: async () => {
+        const token = await getToken();
+        if (!token) return null;
+        return { authorization: `Bearer ${token}` };
+      },
+    });
+  }, [getToken]);
 
-  const logout = useCallback(() => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('bibleline_token');
-    localStorage.removeItem('bibleline_user');
-  }, []);
-
-  // This function now uses the `token` from state directly.
-  // A guard clause prevents it from running if there's no token.
-  const refreshUser = useCallback(async () => {
-    if (!token) {
-      // Guard clause: Don't attempt to refresh if there's no token.
-      return;
-    }
-    
-    try {
-      console.log('Refreshing user with token:', token.substring(0, 20) + '...');
-      // getAuthenticatedBackend() will now correctly use the `token` from state.
-      const authedBackend = getAuthenticatedBackend();
-      console.log('Using authenticated backend client:', authedBackend);
-      const profile = await authedBackend.auth.getProfile();
-      setUser(profile);
-      localStorage.setItem('bibleline_user', JSON.stringify(profile));
-      console.log('User refreshed successfully:', profile);
-    } catch (error) {
-      console.error('Failed to refresh user:', error);
-      console.error('Error details:', error.message);
-      // If token is invalid (e.g., expired), log the user out.
-      logout();
-    }
-  }, [token, getAuthenticatedBackend, logout]);
-
-  // On initial load, hydrate state from localStorage.
+  // Sync user with our backend when Clerk user signs in
   useEffect(() => {
-    const storedToken = localStorage.getItem('bibleline_token');
-    const storedUser = localStorage.getItem('bibleline_user');
-    if (storedToken) {
-      setToken(storedToken);
-      if (storedUser) {
+    if (isSignedIn && clerkUser) {
+      const sync = async () => {
         try {
-          setUser(JSON.parse(storedUser));
-        } catch {
-          localStorage.removeItem('bibleline_user');
+          console.log("Syncing user with backend...");
+          await authedBackend.auth.syncUser();
+          // Invalidate profile query to refetch
+          await queryClient.invalidateQueries({ queryKey: ['userProfile'] });
+          console.log("User sync complete.");
+        } catch (error) {
+          console.error("Failed to sync user:", error);
         }
+      };
+      sync();
+    }
+  }, [isSignedIn, clerkUser?.id, authedBackend, queryClient]);
+
+  // Fetch user profile from our backend
+  const { data: user, isLoading: isProfileLoading, refetch } = useQuery<UserProfile | null>({
+    queryKey: ['userProfile'],
+    queryFn: async () => {
+      if (!isSignedIn) return null;
+      try {
+        return await authedBackend.auth.getProfile();
+      } catch (error) {
+        console.error("Failed to fetch profile:", error);
+        return null;
       }
-    }
-    setIsLoading(false);
-  }, []);
+    },
+    enabled: !!isSignedIn,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
-  // When the token changes (on login/signup or initial load), refresh user data.
-  useEffect(() => {
-    if (token) {
-      refreshUser();
-    }
-  }, [token, refreshUser]);
+  const getAuthenticatedBackend = useCallback(() => {
+    return authedBackend;
+  }, [authedBackend]);
 
-  const setAuthData = (user: User, token: string) => {
-    localStorage.setItem('bibleline_token', token);
-    localStorage.setItem('bibleline_user', JSON.stringify(user));
-    setUser(user);
-    setToken(token); // This will trigger the useEffect to refresh the user data.
+  const refreshUser = useCallback(async () => {
+    return refetch();
+  }, [refetch]);
+
+  const value = {
+    user,
+    isSignedIn: !!isSignedIn,
+    isLoading: !isClerkLoaded || !isUserLoaded || (isSignedIn && isProfileLoading),
+    getAuthenticatedBackend,
+    refreshUser,
   };
 
-  const login = async (email: string, password: string) => {
-    try {
-      const response = await backend.auth.login({ email, password });
-      console.log('Login successful, token received:', response.token.substring(0, 20) + '...');
-      setAuthData(response.user, response.token);
-    } catch (error) {
-      console.error('Login failed:', error);
-      throw error;
-    }
-  };
-
-  const signup = async (username: string, email: string, password: string) => {
-    const response = await backend.auth.signup({ username, email, password });
-    setAuthData(response.user, response.token);
-  };
-
-  if (isLoading) {
-    return <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
-        <p className="text-slate-400">Loading...</p>
-      </div>
-    </div>;
-  }
-
-  return (
-    <AuthContext.Provider value={{
-      user,
-      token,
-      isAuthenticated: !!user && !!token,
-      login,
-      signup,
-      logout,
-      refreshUser,
-      getAuthenticatedBackend
-    }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

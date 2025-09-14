@@ -26,8 +26,8 @@ export function useGameSession() {
   });
 
   const startGame = useCallback(async (options: {
-    gameType?: QuestionType;
-    difficulty?: QuestionDifficulty;
+    gameType?: QuestionType | 'all';
+    difficulty?: QuestionDifficulty | 'all';
     questionCount: number;
   }) => {
     setGameState(prev => ({ ...prev, isLoading: true }));

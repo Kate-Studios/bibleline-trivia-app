@@ -40,14 +40,16 @@ export function ProfilePage() {
       }
     };
 
-    loadData();
-  }, [appUser?.id, isSignedIn, backend, refreshUser]);
+    if (isSignedIn && appUser) {
+      loadData();
+    }
+  }, [appUser, isSignedIn, backend, refreshUser]);
 
   if (!isSignedIn) {
     return <div className="text-center text-slate-400">Please log in to view your profile.</div>;
   }
 
-  if (!appUser || !clerkUser) return (
+  if (isLoading || !appUser || !clerkUser) return (
     <div className="text-center text-slate-400">Loading profile...</div>
   );
 

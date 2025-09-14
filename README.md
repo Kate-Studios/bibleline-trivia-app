@@ -1,83 +1,68 @@
-[README.md](https://github.com/user-attachments/files/22247057/README.md)
 # BibleLine Trivia App
 
 **BibleLine** is a mobile-friendly, KJV-only Bible trivia game designed to help users engage with Scripture daily. With game modes, XP, badges, and chat features, BibleLine makes studying the Bible fun, interactive, and community-driven.
 
 ## ✨ Features
 
-- 🎮 **Game Modes**
-  - Multiple Choice
-  - True/False
-  - Fill-in-the-Blank
-  - Timed Challenges
-
-- 💬 **Chat**
-  - 1:1 private messages
-  - Group chat (max 5 users per room)
-
-- 🏅 **Badges & Achievements**
-  - 20 badges total (Common to Epic)
-  - 10 exclusive premium badges
-
-- 📖 **Trivia Database**
-  - 200+ hand-curated KJV-only Bible questions (expanding to 3,000)
-  - Age-appropriate content for kids, teens, and adults
-
-- 🔐 **Authentication**
-  - Secure login system using Leap’s built-in auth
-
-- 💎 **Premium Tier** ($4.99/month)
-  - Access to exclusive group chat and rare badges
-  - Premium does NOT include unlimited questions or AI chat
-
-- 📱 **Progressive Web App (PWA)** ready
+- 🎮 **Game Modes**: Multiple Choice, True/False, Fill-in-the-Blank, and Timed Challenges.
+- 💬 **Chat**: Real-time 1:1 and group messaging.
+- 🏅 **Badges & Achievements**: 22 badges to unlock, including premium-exclusive ones.
+- 📖 **Trivia Database**: Over 200 hand-curated KJV-only Bible questions.
+- 🔐 **Authentication**: Secure sign-up and login powered by [Clerk](https://clerk.com).
+- 💎 **Premium Tier**: Access to exclusive group chats and rare badges.
+- 📱 **Progressive Web App (PWA)** ready.
 
 ## 🔧 Tech Stack
 
-- Frontend: React + TypeScript (via Leap.dev)
-- Backend: Leap Internal DB + Auth (no Firebase)
-- Hosting: Leap
-- Source Control: GitHub
-- Future Tools: Stripe (for subscriptions), Brevo (emails)
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS
+- **Backend**: Encore.ts
+- **Authentication**: Clerk
+- **Database**: PostgreSQL
 
 ## 📁 Project Structure
 
 ```
-📦 bibleline-trivia-app
- ┣ 📂client        → Frontend code (React + TSX)
- ┣ 📂server        → Backend routes, question logic, chat handling
- ┣ 📂shared        → Type definitions and shared utilities
- ┣ 📂functions     → Cloud functions (API handler)
- ┣ 📜 firebase.json
- ┣ 📜 package.json
- ┣ 📜 tailwind.config.ts
- ┗ 📜 tsconfig.json
+.
+├── backend/
+│   ├── auth/         # User authentication, profiles, and chat
+│   ├── badges/       # Badge logic and data
+│   ├── game/         # Game session and stats management
+│   └── trivia/       # Question management
+├── frontend/
+│   ├── components/   # Reusable React components
+│   ├── contexts/     # Application-wide state management
+│   ├── hooks/        # Custom React hooks
+│   ├── pages/        # Page components for routing
+│   └── public/       # Static assets
+└── encore.app
 ```
 
 ## 🚀 Getting Started
 
-To run locally:
+1.  **Set up Environment Variables**:
+    *   Create a file named `frontend/.env.local`.
+    *   Add your Clerk Publishable Key to this file. You can find this in your [Clerk Dashboard](https://dashboard.clerk.com/last-active?path=api-keys).
 
-```bash
-git clone https://github.com/KateStudios/bibleline-trivia-app.git
-cd bibleline-trivia-app
-npm install
-npm run dev
-```
+        ```
+        VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+        ```
+
+    *   In the Leap UI, go to the **Secrets** tab and add a secret named `ClerkSecretKey` with your Clerk Secret Key.
+
+2.  **Run the Application**:
+    Once your environment is configured, simply run the app. Leap will handle installing dependencies and starting the services.
 
 ## 🔄 Deployment
 
-This app is auto-deployed from GitHub via Leap’s GitHub integration. Any push to the `main` branch updates the live app at:
-
-👉 [https://bibleline-trivia-app.lp.dev](https://bibleline-trivia-app.lp.dev)
+This app is auto-deployed from GitHub via Leap’s GitHub integration. Any push to the `main` branch updates the live app.
 
 ## 🙌 Contributing
 
 Contributions are welcome! If you'd like to help improve questions, fix bugs, or suggest features:
 
-1. Fork the repo
-2. Make changes in a new branch
-3. Open a pull request
+1.  Fork the repo.
+2.  Make changes in a new branch.
+3.  Open a pull request.
 
 Or open an Issue for bugs or ideas.
 

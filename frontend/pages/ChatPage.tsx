@@ -43,7 +43,7 @@ export function ChatPage() {
 
   useEffect(() => {
     loadChats();
-  }, [user]);
+  }, [user, getAuthenticatedBackend]);
 
   useEffect(() => {
     if (!selectedChat) return;
@@ -85,7 +85,9 @@ export function ChatPage() {
 
     return () => {
       isMounted = false;
-      stream?.close();
+      if (stream && typeof stream.close === 'function') {
+        stream.close();
+      }
     };
   }, [selectedChat, getAuthenticatedBackend, toast]);
 
