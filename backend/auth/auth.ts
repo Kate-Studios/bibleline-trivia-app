@@ -34,7 +34,8 @@ export interface UserProfile extends User {}
 // Encore automatically makes this available in endpoints that have `auth: true`.
 export interface AuthData extends EncoreAuthData {
   userID: string;
-  // We can add more fields from the token if needed
+  username: string;
+  isPremium: boolean;
 }
 
 // The auth handler is responsible for authenticating requests.
@@ -45,16 +46,36 @@ export const handler = authHandler<{ authorization: Header<"Authorization"> }, A
     throw APIError.unauthenticated("missing token");
   }
 
+  let claims;
   try {
     // Verify the token with Clerk
-    const claims = await verifyToken(token, { secretKey: clerkSecretKey() });
-    if (!claims.sub) {
-      throw APIError.unauthenticated("invalid token: missing sub");
-    }
-    return { userID: claims.sub };
+    claims = await verifyToken(token, { secretKey: clerkSecretKey() });
   } catch (err: any) {
     throw APIError.unauthenticated("invalid token", { message: err.message });
   }
+
+  if (!claims.sub) {
+    throw APIError.unauthenticated("invalid token: missing sub");
+  }
+
+  // Fetch user from DB to get isPremium status.
+  // This is a trade-off: one DB query per authenticated request for convenience.
+  const user = await db.queryRow<{ is_premium: boolean }>`
+    SELECT is_premium FROM users WHERE id = ${claims.sub}
+  `;
+
+  // If user is not in our DB yet, they are not premium.
+  // The syncUser endpoint will create them.
+  const isPremium = user ? user.is_premium : false;
+  
+  // Clerk's `username` can be null, so we provide a fallback.
+  const username = claims.username || (claims.email as string)?.split('@')[0] || 'Anonymous';
+
+  return {
+    userID: claims.sub,
+    username: username,
+    isPremium: isPremium,
+  };
 });
 
 // syncUser is called by the frontend after a user signs in with Clerk.

@@ -162,13 +162,13 @@ export function HomePage() {
       </div>
 
       {/* CTA Section */}
-      {!isAuthenticated && (
+      {!isSignedIn && (
         <div className="bg-slate-800 border border-slate-700 rounded-lg p-8 text-center space-y-4">
           <h2 className="text-2xl font-bold text-slate-100">Ready to Test Your Scripture Knowledge?</h2>
           <p className="text-slate-300 max-w-lg mx-auto">
             Join thousands of believers strengthening their faith through interactive Bible trivia.
           </p>
-          <Link to="/signup">
+          <Link to="/sign-up">
             <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
               Create Your Account
             </Button>
