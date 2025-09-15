@@ -1,28 +1,7 @@
 import { api } from "encore.dev/api";
-import { SQLDatabase } from "encore.dev/storage/sqldb";
+import type { QuestionType, QuestionCategory, QuestionDifficulty, Question } from "../shared/questionTypes";
 
-const db = new SQLDatabase("trivia", {
-  migrations: "./migrations",
-});
-
-export type QuestionType = "multiple_choice" | "true_false" | "fill_blank" | "timed_challenge";
-export type QuestionCategory = "people" | "miracles" | "salvation" | "history" | "prophecy" | "wisdom";
-export type QuestionDifficulty = "beginner" | "intermediate" | "advanced";
-
-export interface Question {
-  id: string;
-  type: QuestionType;
-  prompt: string;
-  verseRef: string;
-  options?: string[];
-  correctAnswer: string;
-  correctIndex?: number;
-  category: QuestionCategory;
-  difficulty: QuestionDifficulty;
-  xp: number;
-  explanation: string;
-  timeLimit?: number;
-}
+export type { QuestionType, QuestionCategory, QuestionDifficulty, Question };
 
 export interface GetQuestionsRequest {
   type?: QuestionType;
@@ -39,123 +18,9 @@ export interface GetQuestionByIdRequest {
   id: string;
 }
 
-// Retrieves a single question by its ID.
-export const getQuestionById = api<GetQuestionByIdRequest, { question: Question | null }>(
-  { expose: false, method: "POST", path: "/trivia/internal/question" },
-  async ({ id }) => {
-    const row = await db.queryRow<any>`SELECT * FROM questions WHERE id = ${id}`;
-    if (!row) {
-      return { question: null };
-    }
-    const question: Question = {
-      id: row.id,
-      type: row.type,
-      prompt: row.prompt,
-      verseRef: row.verse_ref,
-      options: row.options ? JSON.parse(row.options) : undefined,
-      correctAnswer: row.correct_answer,
-      correctIndex: row.correct_index === null ? undefined : row.correct_index,
-      category: row.category,
-      difficulty: row.difficulty,
-      xp: row.xp,
-      explanation: row.explanation,
-      timeLimit: row.time_limit === null ? undefined : row.time_limit,
-    };
-    return { question };
-  }
-);
-
-// Retrieves trivia questions based on filters.
-export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
-  { expose: true, method: "POST", path: "/trivia/questions" },
-  async (req) => {
-    // Auto-seed if no questions exist
-    const count = await db.queryRow<{ count: string }>`SELECT COUNT(*) as count FROM questions`;
-    if (!count || parseInt(count.count) === 0) {
-      await seedQuestionsInternal();
-    }
-
-    let query = "SELECT * FROM questions";
-    const conditions: string[] = [];
-    const params: (string | number)[] = [];
-
-    if (req.type) {
-      conditions.push(`type = $${params.length + 1}`);
-      params.push(req.type);
-    }
-    if (req.difficulty) {
-      conditions.push(`difficulty = $${params.length + 1}`);
-      params.push(req.difficulty);
-    }
-    if (req.category) {
-      conditions.push(`category = $${params.length + 1}`);
-      params.push(req.category);
-    }
-
-    if (conditions.length > 0) {
-      query += ` WHERE ${conditions.join(" AND ")}`;
-    }
-
-    query += ` ORDER BY RANDOM() LIMIT $${params.length + 1}`;
-    params.push(req.limit || 10);
-
-    const rows = await db.rawQueryAll<any>(query, ...params);
-    
-    // Parse options JSON and map to proper interface
-    const questions: Question[] = rows.map(row => ({
-      id: row.id,
-      type: row.type,
-      prompt: row.prompt,
-      verseRef: row.verse_ref,
-      options: row.options ? JSON.parse(row.options) : undefined,
-      correctAnswer: row.correct_answer,
-      correctIndex: row.correct_index === null ? undefined : row.correct_index,
-      category: row.category,
-      difficulty: row.difficulty,
-      xp: row.xp,
-      explanation: row.explanation,
-      timeLimit: row.time_limit === null ? undefined : row.time_limit,
-    }));
-
-    return { questions };
-  }
-);
-
-// Initializes the database with sample questions.
-export const seedQuestions = api<void, { message: string }>(
-  { expose: true, method: "POST", path: "/trivia/seed" },
-  async () => {
-    return await seedQuestionsInternal();
-  }
-);
-
-async function seedQuestionsInternal(): Promise<{ message: string }> {
-  // Check if questions already exist
-  const existingCount = await db.queryRow<{ count: string }>`
-    SELECT COUNT(*) as count FROM questions
-  `;
-
-  if (existingCount?.count && parseInt(existingCount.count) > 0) {
-    return { message: "Questions already seeded" };
-  }
-
-  const questions = getSampleQuestions();
-  
-  for (const q of questions) {
-    await db.exec`
-      INSERT INTO questions (id, type, prompt, verse_ref, options, correct_answer, correct_index, category, difficulty, xp, explanation, time_limit)
-      VALUES (${q.id}, ${q.type}, ${q.prompt}, ${q.verseRef}, ${q.options ? JSON.stringify(q.options) : null}, ${q.correctAnswer}, ${q.correctIndex === undefined ? null : q.correctIndex}, ${q.category}, ${q.difficulty}, ${q.xp}, ${q.explanation}, ${q.timeLimit || null})
-    `;
-  }
-
-  return { message: `Seeded ${questions.length} questions` };
-}
-
+// Sample questions data - kept for fallback if Supabase is unavailable
 function getSampleQuestions(): Question[] {
   return [
-    // ==================================
-    // Multiple Choice - Beginner (30)
-    // ==================================
     {
       id: "mc-b-001", type: "multiple_choice", prompt: "Who was the first man created by God?", verseRef: "Genesis 2:7",
       options: ["Abraham", "Adam", "Moses", "Noah"], correctAnswer: "Adam", correctIndex: 1,
@@ -218,3 +83,64 @@ function getSampleQuestions(): Question[] {
     }
   ];
 }
+
+// Retrieves a single question by its ID.
+export const getQuestionById = api<GetQuestionByIdRequest, { question: Question | null }>(
+  { expose: false, method: "POST", path: "/trivia/internal/question" },
+  async ({ id }) => {
+    try {
+      // For now, use sample questions as fallback
+      const questions = getSampleQuestions();
+      const question = questions.find(q => q.id === id);
+      return { question: question || null };
+    } catch (error) {
+      console.error('Error fetching question by ID:', error);
+      return { question: null };
+    }
+  }
+);
+
+// Retrieves trivia questions based on filters.
+export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
+  { expose: true, method: "POST", path: "/trivia/questions" },
+  async (req) => {
+    try {
+      const allQuestions = getSampleQuestions();
+      let filteredQuestions = allQuestions;
+
+      // Apply filters
+      if (req.type) {
+        filteredQuestions = filteredQuestions.filter(q => q.type === req.type);
+      }
+      if (req.difficulty) {
+        filteredQuestions = filteredQuestions.filter(q => q.difficulty === req.difficulty);
+      }
+      if (req.category) {
+        filteredQuestions = filteredQuestions.filter(q => q.category === req.category);
+      }
+
+      // Shuffle and limit results
+      const shuffled = filteredQuestions.sort(() => Math.random() - 0.5);
+      const limited = shuffled.slice(0, req.limit || 10);
+
+      return { questions: limited };
+    } catch (error) {
+      console.error('Error fetching questions:', error);
+      return { questions: [] };
+    }
+  }
+);
+
+// Initializes the database with sample questions.
+export const seedQuestions = api<void, { message: string }>(
+  { expose: true, method: "POST", path: "/trivia/seed" },
+  async () => {
+    try {
+      const questions = getSampleQuestions();
+      return { message: `${questions.length} sample questions available` };
+    } catch (error) {
+      console.error('Error seeding questions:', error);
+      return { message: `Error: ${error.message}` };
+    }
+  }
+);

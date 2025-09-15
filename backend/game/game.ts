@@ -2,7 +2,7 @@ import { api, APIError } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { getAuthData } from "encore.dev/auth";
 import { auth, trivia } from "~encore/clients";
-import type { Question, QuestionType, QuestionDifficulty } from "../trivia/questions.js";
+import type { Question, QuestionType, QuestionDifficulty } from "../shared/questionTypes";
 import { getStatsForUser } from "./stats.js";
 
 const db = new SQLDatabase("game", {

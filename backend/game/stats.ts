@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import type { QuestionDifficulty, QuestionCategory, QuestionType } from "../trivia/questions.js";
+import type { QuestionDifficulty, QuestionCategory, QuestionType } from "../shared/questionTypes";
 
 const db = SQLDatabase.named("game");
 

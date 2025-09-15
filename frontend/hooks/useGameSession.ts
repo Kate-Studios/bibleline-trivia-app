@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import type { Question, QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
+import { getQuestions } from '../lib/questionsService';
+import type { Question, QuestionType, QuestionDifficulty } from '../lib/questionsService';
 
 interface GameSessionState {
   sessionId: string;
@@ -34,6 +35,18 @@ export function useGameSession() {
     const backend = getAuthenticatedBackend();
     
     try {
+      // Get questions directly from Supabase service
+      const questionsResponse = await getQuestions({
+        type: options.gameType === 'all' ? undefined : options.gameType,
+        difficulty: options.difficulty === 'all' ? undefined : options.difficulty,
+        limit: options.questionCount
+      });
+
+      if (questionsResponse.questions.length === 0) {
+        throw new Error('No questions available for the selected criteria');
+      }
+
+      // Start game session with backend
       const response = await backend.game.startGame({
         gameType: options.gameType === 'all' ? undefined : options.gameType,
         difficulty: options.difficulty === 'all' ? undefined : options.difficulty,
@@ -42,14 +55,14 @@ export function useGameSession() {
       
       setGameState({
         sessionId: response.sessionId,
-        questions: response.questions,
+        questions: questionsResponse.questions,
         currentQuestionIndex: 0,
         score: 0,
         totalXP: 0,
         isLoading: false,
       });
 
-      return response;
+      return { ...response, questions: questionsResponse.questions };
     } catch (error) {
       console.error('Failed to start game:', error);
       toast({
