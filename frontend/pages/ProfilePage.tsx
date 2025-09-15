@@ -6,7 +6,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-import { supabase } from '../lib/supabaseClient';
 
 interface GameStats {
   totalGamesPlayed: number;
@@ -16,66 +15,35 @@ interface GameStats {
   currentStreak: number;
 }
 
-interface SupabaseUserStats {
-  id: string;
-  email: string;
-  created_at: string;
-  // Add other fields as needed
-}
-
 export function ProfilePage() {
   const { user: appUser, isSignedIn, refreshUser, getAuthenticatedBackend } = useAuth();
   const { user: clerkUser } = useUser();
   const backend = getAuthenticatedBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
-  const [supabaseUser, setSupabaseUser] = useState<SupabaseUserStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
       if (!appUser || !isSignedIn) return;
 
-      setIsLoading(true);
+      setIsLoadingStats(true);
       try {
+        console.log('Loading profile data...');
+        
         // Load game stats from backend
         const [statsResponse] = await Promise.all([
           backend.game.getGameStats(),
           refreshUser()
         ]);
+        
+        console.log('Game stats loaded:', statsResponse);
         setStats(statsResponse);
 
-        // Test Supabase connection by getting current user
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (error) {
-          console.log('Supabase auth error (expected for now):', error.message);
-        } else if (user) {
-          console.log('Supabase user found:', user);
-          setSupabaseUser(user as any);
-        } else {
-          console.log('No Supabase user session found');
-        }
-
-        // Test Supabase by attempting to fetch from a hypothetical user_stats table
-        try {
-          const { data, error } = await supabase
-            .from('user_stats')
-            .select('*')
-            .eq('user_id', appUser.id)
-            .single();
-          
-          if (error) {
-            console.log('Supabase query error (expected if table doesn\'t exist):', error.message);
-          } else {
-            console.log('Supabase user_stats data:', data);
-          }
-        } catch (supabaseError) {
-          console.log('Supabase connection test completed. Error expected if no tables exist yet:', supabaseError);
-        }
-
-      } catch (error) {
+      } catch (error: any) {
         console.error('Failed to load profile data:', error);
+        // Don't show error toast for stats, just log it
       } finally {
-        setIsLoading(false);
+        setIsLoadingStats(false);
       }
     };
 
@@ -85,12 +53,23 @@ export function ProfilePage() {
   }, [appUser, isSignedIn, backend, refreshUser]);
 
   if (!isSignedIn) {
-    return <div className="text-center text-slate-400">Please log in to view your profile.</div>;
+    return (
+      <div className="text-center text-slate-400 py-12">
+        <User className="h-16 w-16 mx-auto mb-4 text-slate-500" />
+        <h2 className="text-xl font-semibold mb-2">Please log in</h2>
+        <p>You need to be signed in to view your profile.</p>
+      </div>
+    );
   }
 
-  if (isLoading || !appUser || !clerkUser) return (
-    <div className="text-center text-slate-400">Loading profile...</div>
-  );
+  if (!appUser || !clerkUser) {
+    return (
+      <div className="text-center text-slate-400 py-12">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
+        <p>Loading profile...</p>
+      </div>
+    );
+  }
 
   const currentLevel = Math.floor(appUser.xp / 100);
   const xpForNextLevel = (currentLevel + 1) * 100;
@@ -101,7 +80,11 @@ export function ProfilePage() {
       <div className="text-center space-y-4">
         <div className="flex justify-center">
           <div className="relative">
-            <img src={clerkUser.imageUrl} alt={clerkUser.username || 'User'} className="w-24 h-24 rounded-full border-2 border-sky-400" />
+            <img 
+              src={clerkUser.imageUrl} 
+              alt={clerkUser.username || appUser.username || 'User'} 
+              className="w-24 h-24 rounded-full border-2 border-sky-400" 
+            />
             {appUser.isPremium && (
               <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400" />
             )}
@@ -120,11 +103,6 @@ export function ProfilePage() {
           <p className="text-sm text-slate-400">
             Member since {new Date(appUser.createdAt).toLocaleDateString()}
           </p>
-          {supabaseUser && (
-            <p className="text-xs text-green-400">
-              ✓ Supabase connected (User ID: {supabaseUser.id.substring(0, 8)}...)
-            </p>
-          )}
         </div>
       </div>
 
@@ -168,7 +146,7 @@ export function ProfilePage() {
             <CardDescription className="text-slate-400">Your trivia performance overview</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
+            {isLoadingStats ? (
               <div className="space-y-4">
                 <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
                 <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
@@ -190,7 +168,9 @@ export function ProfilePage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Favorite Category</span>
-                  <Badge variant="outline" className="border-slate-600 text-slate-300">{stats.favoriteCategory}</Badge>
+                  <Badge variant="outline" className="border-slate-600 text-slate-300 capitalize">
+                    {stats.favoriteCategory}
+                  </Badge>
                 </div>
               </div>
             ) : (

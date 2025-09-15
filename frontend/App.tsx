@@ -18,7 +18,20 @@ import { BadgesPage } from './pages/BadgesPage';
 import { ChatPage } from './pages/ChatPage';
 import { PremiumPage } from './pages/PremiumPage';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error: any) => {
+        // Don't retry if it's an auth error
+        if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
+          return false;
+        }
+        return failureCount < 2;
+      },
+      staleTime: 5 * 60 * 1000, // 5 minutes
+    },
+  },
+});
 
 function App() {
   // Check if Clerk publishable key is available
@@ -80,6 +93,7 @@ function AppRoutes() {
           <Route path="/sign-in/*" element={<SignInPage />} />
           <Route path="/sign-up/*" element={<SignUpPage />} />
           
+          {/* Protected routes */}
           <Route path="/game" element={isSignedIn ? <GamePage /> : <Navigate to="/sign-in" />} />
           <Route path="/results" element={isSignedIn ? <ResultsPage /> : <Navigate to="/sign-in" />} />
           <Route path="/profile" element={isSignedIn ? <ProfilePage /> : <Navigate to="/sign-in" />} />

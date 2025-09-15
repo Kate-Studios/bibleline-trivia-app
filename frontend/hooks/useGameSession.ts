@@ -1,8 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { getQuestions } from '../lib/questionsService';
-import type { Question, QuestionType, QuestionDifficulty } from '../lib/questionsService';
+import type { Question, QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
 
 interface GameSessionState {
   sessionId: string;
@@ -35,17 +34,8 @@ export function useGameSession() {
     const backend = getAuthenticatedBackend();
     
     try {
-      // Get questions directly from Supabase service
-      const questionsResponse = await getQuestions({
-        type: options.gameType === 'all' ? undefined : options.gameType,
-        difficulty: options.difficulty === 'all' ? undefined : options.difficulty,
-        limit: options.questionCount
-      });
-
-      if (questionsResponse.questions.length === 0) {
-        throw new Error('No questions available for the selected criteria');
-      }
-
+      console.log('Starting game with options:', options);
+      
       // Start game session with backend
       const response = await backend.game.startGame({
         gameType: options.gameType === 'all' ? undefined : options.gameType,
@@ -53,21 +43,23 @@ export function useGameSession() {
         questionCount: options.questionCount
       });
       
+      console.log('Game started successfully:', response);
+      
       setGameState({
         sessionId: response.sessionId,
-        questions: questionsResponse.questions,
+        questions: response.questions,
         currentQuestionIndex: 0,
         score: 0,
         totalXP: 0,
         isLoading: false,
       });
 
-      return { ...response, questions: questionsResponse.questions };
-    } catch (error) {
+      return response;
+    } catch (error: any) {
       console.error('Failed to start game:', error);
       toast({
         title: "Error",
-        description: "Failed to start the game. Please try again.",
+        description: error?.message || "Failed to start the game. Please try again.",
         variant: "destructive",
       });
       setGameState(prev => ({ ...prev, isLoading: false }));
@@ -78,11 +70,15 @@ export function useGameSession() {
   const submitAnswer = useCallback(async (questionId: string, answer: string) => {
     const backend = getAuthenticatedBackend();
     try {
+      console.log('Submitting answer:', { questionId, answer, sessionId: gameState.sessionId });
+      
       const response = await backend.game.submitAnswer({
         sessionId: gameState.sessionId,
         questionId,
         answer: answer.trim()
       });
+
+      console.log('Answer submitted successfully:', response);
 
       if (response.isCorrect) {
         setGameState(prev => ({ ...prev, score: prev.score + 1 }));
@@ -99,11 +95,11 @@ export function useGameSession() {
       });
 
       return response;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to submit answer:', error);
       toast({
         title: "Error",
-        description: "Failed to submit answer. Please try again.",
+        description: error?.message || "Failed to submit answer. Please try again.",
         variant: "destructive",
       });
       throw error;

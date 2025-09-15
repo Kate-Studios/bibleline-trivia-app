@@ -12,7 +12,7 @@ import type { UserProfile } from '~backend/auth/auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
-  user: UserProfile | null | undefined; // user from our DB
+  user: UserProfile | null | undefined;
   isSignedIn: boolean;
   isLoading: boolean;
   getAuthenticatedBackend: () => typeof backend;
@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return backend.with({
       auth: async () => {
         try {
+          if (!isSignedIn) return null;
           const token = await getToken();
           if (!token) return null;
           return { authorization: `Bearer ${token}` };
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
     });
-  }, [getToken]);
+  }, [getToken, isSignedIn]);
 
   // Sync user with our backend when Clerk user signs in
   useEffect(() => {
@@ -55,7 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error("Failed to sync user:", error);
         }
       };
-      sync();
+      
+      // Small delay to ensure Clerk is fully ready
+      const timer = setTimeout(sync, 100);
+      return () => clearTimeout(timer);
     }
   }, [isSignedIn, clerkUser?.id, authedBackend, queryClient, isClerkLoaded, isUserLoaded]);
 
@@ -63,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: user, isLoading: isProfileLoading, refetch } = useQuery<UserProfile | null>({
     queryKey: ['userProfile'],
     queryFn: async () => {
-      if (!isSignedIn || !isClerkLoaded) return null;
+      if (!isSignedIn || !isClerkLoaded || !isUserLoaded) return null;
       try {
         console.log("Fetching user profile from backend...");
         return await authedBackend.auth.getProfile();
@@ -84,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
         return false;
       }
-      return failureCount < 2; // Reduce retry attempts
+      return failureCount < 2;
     },
   });
 

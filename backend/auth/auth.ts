@@ -59,6 +59,7 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
       authorizedParties: ["https://*.lp.dev", "http://localhost:3000", "http://127.0.0.1:3000"]
     });
   } catch (err: any) {
+    console.error('Clerk token verification failed:', err);
     throw APIError.unauthenticated("invalid token", { message: err.message });
   }
 
@@ -66,14 +67,19 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
     throw APIError.unauthenticated("invalid token: missing sub");
   }
 
-  // For now, we'll assume users are not premium to avoid database query during auth
-  // The syncUser endpoint will create them properly
-  const username = claims.username || (claims.email as string)?.split('@')[0] || 'Anonymous';
+  // Get user data from database for the auth context
+  const user = await db.queryRow<{ username: string; is_premium: boolean }>`
+    SELECT username, is_premium FROM users WHERE id = ${claims.sub}
+  `;
+
+  // If user doesn't exist in our DB yet, use fallback values
+  const username = user?.username || claims.username || (claims.email as string)?.split('@')[0] || 'Anonymous';
+  const isPremium = user?.is_premium || false;
 
   return {
     userID: claims.sub,
     username: username,
-    isPremium: false, // Will be updated after user sync
+    isPremium: isPremium,
   };
 });
 
@@ -86,30 +92,43 @@ export const syncUser = api<void, { user: User }>(
   { auth: true, expose: true, method: "POST", path: "/auth/sync" },
   async () => {
     const auth = getAuthData()!;
-    const clerkUser = await clerkClient.users.getUser(auth.userID);
+    
+    try {
+      const clerkUser = await clerkClient.users.getUser(auth.userID);
 
-    if (!clerkUser || !clerkUser.primaryEmailAddress) {
-      throw APIError.internal("failed to sync user: could not fetch user from Clerk");
+      if (!clerkUser || !clerkUser.primaryEmailAddress) {
+        console.error('Failed to fetch user from Clerk:', auth.userID);
+        throw APIError.internal("failed to sync user: could not fetch user from Clerk");
+      }
+
+      // Use COALESCE to handle potentially null username from Clerk
+      const username = clerkUser.username || clerkUser.firstName || clerkUser.primaryEmailAddress.emailAddress.split('@')[0];
+
+      console.log('Syncing user to database:', { id: clerkUser.id, username, email: clerkUser.primaryEmailAddress.emailAddress });
+
+      const user = await db.queryRow<User>`
+        INSERT INTO users (id, username, email, image_url, created_at)
+        VALUES (${clerkUser.id}, ${username}, ${clerkUser.primaryEmailAddress.emailAddress}, ${clerkUser.imageUrl}, ${new Date(clerkUser.createdAt)})
+        ON CONFLICT (id) DO UPDATE SET
+          username = EXCLUDED.username,
+          email = EXCLUDED.email,
+          image_url = EXCLUDED.image_url
+        RETURNING id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt", image_url as "imageUrl", last_played_at as "lastPlayedAt"
+      `;
+
+      if (!user) {
+        throw APIError.internal("failed to create or update user in database");
+      }
+
+      console.log('User synced successfully:', user);
+      return { user };
+    } catch (error: any) {
+      console.error('Error in syncUser:', error);
+      if (error.code) {
+        throw error; // Re-throw APIError
+      }
+      throw APIError.internal("failed to sync user", { originalError: error.message });
     }
-
-    // Use COALESCE to handle potentially null username from Clerk
-    const username = clerkUser.username || clerkUser.firstName || clerkUser.primaryEmailAddress.emailAddress.split('@')[0];
-
-    const user = await db.queryRow<User>`
-      INSERT INTO users (id, username, email, image_url, created_at)
-      VALUES (${clerkUser.id}, ${username}, ${clerkUser.primaryEmailAddress.emailAddress}, ${clerkUser.imageUrl}, ${new Date(clerkUser.createdAt)})
-      ON CONFLICT (id) DO UPDATE SET
-        username = EXCLUDED.username,
-        email = EXCLUDED.email,
-        image_url = EXCLUDED.image_url
-      RETURNING id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt", image_url as "imageUrl", last_played_at as "lastPlayedAt"
-    `;
-
-    if (!user) {
-      throw APIError.internal("failed to create or update user in database");
-    }
-
-    return { user };
   }
 );
 
@@ -119,15 +138,19 @@ export const getProfile = api<void, UserProfile>(
   async () => {
     const authData = getAuthData()!;
     
+    console.log('Getting profile for user:', authData.userID);
+    
     const profile = await db.queryRow<UserProfile>`
       SELECT id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt", last_played_at as "lastPlayedAt", image_url as "imageUrl"
       FROM users WHERE id = ${authData.userID}
     `;
 
     if (!profile) {
+      console.error('User profile not found:', authData.userID);
       throw APIError.notFound("User not found");
     }
 
+    console.log('Profile retrieved successfully:', profile);
     return profile;
   }
 );
@@ -147,6 +170,8 @@ export const updateXP = api<UpdateXPRequest, UpdateXPResponse>(
   async (req) => {
     const authData = getAuthData()!;
     
+    console.log('Updating XP for user:', authData.userID, 'XP gained:', req.xpGained);
+    
     const currentUser = await db.queryRow<{ xp: number }>`
       SELECT xp FROM users WHERE id = ${authData.userID}
     `;
@@ -165,6 +190,8 @@ export const updateXP = api<UpdateXPRequest, UpdateXPResponse>(
       SET xp = ${newXP}
       WHERE id = ${authData.userID}
     `;
+
+    console.log('XP updated successfully:', { newXP, levelUp });
 
     return {
       newXP,
@@ -195,6 +222,9 @@ export const updateStreakAndLastPlayed = api<void, UpdateStreakResponse>(
   { expose: true, method: "POST", path: "/auth/streak", auth: true },
   async () => {
     const authData = getAuthData()!;
+    
+    console.log('Updating streak for user:', authData.userID);
+    
     const profile = await db.queryRow<{ streak: number, last_played_at: Date | null }>`
       SELECT streak, last_played_at FROM users WHERE id = ${authData.userID}
     `;
@@ -221,6 +251,8 @@ export const updateStreakAndLastPlayed = api<void, UpdateStreakResponse>(
       await db.exec`UPDATE users SET streak = ${newStreak}, last_played_at = NOW() WHERE id = ${authData.userID}`;
     }
 
+    console.log('Streak updated successfully:', newStreak);
+
     return { newStreak };
   }
 );
@@ -231,11 +263,15 @@ export const upgradeToPremium = api<void, { success: boolean }>(
   async () => {
     const authData = getAuthData()!;
     
+    console.log('Upgrading user to premium:', authData.userID);
+    
     await db.exec`
       UPDATE users 
       SET is_premium = true
       WHERE id = ${authData.userID}
     `;
+
+    console.log('User upgraded to premium successfully');
 
     return { success: true };
   }

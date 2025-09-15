@@ -71,33 +71,47 @@ export const startGame = api<StartGameRequest, StartGameResponse>(
   async (req) => {
     const userInfo = getAuthData()!;
 
-    // Handle user streak
-    await auth.updateStreakAndLastPlayed();
+    console.log('Starting game for user:', userInfo.userID, 'Request:', req);
 
-    // Get questions from trivia service
-    const questionsResponse = await trivia.getQuestions({
-      type: req.gameType,
-      difficulty: req.difficulty,
-      limit: req.questionCount
-    });
+    try {
+      // Handle user streak
+      await auth.updateStreakAndLastPlayed();
 
-    if (questionsResponse.questions.length === 0) {
-      throw APIError.notFound("No questions available for the selected criteria");
+      // Get questions from trivia service
+      const questionsResponse = await trivia.getQuestions({
+        type: req.gameType,
+        difficulty: req.difficulty,
+        limit: req.questionCount
+      });
+
+      console.log('Questions retrieved:', questionsResponse.questions.length);
+
+      if (questionsResponse.questions.length === 0) {
+        throw APIError.notFound("No questions available for the selected criteria");
+      }
+
+      const sessionId = crypto.randomUUID();
+      const questionIds = questionsResponse.questions.map(q => q.id);
+
+      // Create game session
+      await db.exec`
+        INSERT INTO game_sessions (id, user_id, question_ids, current_question_index, score, total_xp, is_complete, started_at)
+        VALUES (${sessionId}, ${userInfo.userID}, ${JSON.stringify(questionIds)}, 0, 0, 0, false, NOW())
+      `;
+
+      console.log('Game session created:', sessionId);
+
+      return {
+        sessionId,
+        questions: questionsResponse.questions
+      };
+    } catch (error: any) {
+      console.error('Error starting game:', error);
+      if (error.code) {
+        throw error; // Re-throw APIError
+      }
+      throw APIError.internal("Failed to start game", { originalError: error.message });
     }
-
-    const sessionId = crypto.randomUUID();
-    const questionIds = questionsResponse.questions.map(q => q.id);
-
-    // Create game session
-    await db.exec`
-      INSERT INTO game_sessions (id, user_id, question_ids, current_question_index, score, total_xp, is_complete, started_at)
-      VALUES (${sessionId}, ${userInfo.userID}, ${JSON.stringify(questionIds)}, 0, 0, 0, false, NOW())
-    `;
-
-    return {
-      sessionId,
-      questions: questionsResponse.questions
-    };
   }
 );
 
@@ -107,73 +121,87 @@ export const submitAnswer = api<SubmitAnswerRequest, SubmitAnswerResponse>(
   async (req) => {
     const userInfo = getAuthData()!;
 
-    // Get current game session
-    const session = await db.queryRow<{
-      id: string;
-      user_id: string;
-      question_ids: string;
-      current_question_index: number;
-      score: number;
-      total_xp: number;
-      is_complete: boolean;
-    }>`
-      SELECT * FROM game_sessions 
-      WHERE id = ${req.sessionId} AND user_id = ${userInfo.userID} AND is_complete = false
-    `;
+    console.log('Submitting answer for user:', userInfo.userID, 'Request:', req);
 
-    if (!session) {
-      throw APIError.notFound("Game session not found or already completed");
+    try {
+      // Get current game session
+      const session = await db.queryRow<{
+        id: string;
+        user_id: string;
+        question_ids: string;
+        current_question_index: number;
+        score: number;
+        total_xp: number;
+        is_complete: boolean;
+      }>`
+        SELECT * FROM game_sessions 
+        WHERE id = ${req.sessionId} AND user_id = ${userInfo.userID} AND is_complete = false
+      `;
+
+      if (!session) {
+        throw APIError.notFound("Game session not found or already completed");
+      }
+
+      // Get the question details
+      const { question } = await trivia.getQuestionById({ id: req.questionId });
+
+      if (!question) {
+        throw APIError.notFound("Question not found");
+      }
+
+      console.log('Question details:', question);
+
+      // Check if answer is correct
+      const isCorrect = req.answer.toLowerCase().trim() === question.correctAnswer.toLowerCase().trim();
+      const xpEarned = isCorrect ? question.xp : 0;
+      const newScore = session.score + (isCorrect ? 1 : 0);
+      const newTotalXP = session.total_xp + xpEarned;
+      const newQuestionIndex = session.current_question_index + 1;
+
+      // Parse question IDs
+      const questionIds = JSON.parse(session.question_ids);
+      const isGameComplete = newQuestionIndex >= questionIds.length;
+
+      console.log('Answer result:', { isCorrect, xpEarned, newScore, isGameComplete });
+
+      // Record the answer
+      await db.exec`
+        INSERT INTO game_answers (session_id, question_id, user_answer, is_correct, xp_earned, answered_at, difficulty, category, type)
+        VALUES (${req.sessionId}, ${req.questionId}, ${req.answer}, ${isCorrect}, ${xpEarned}, NOW(), ${question.difficulty}, ${question.category}, ${question.type})
+      `;
+
+      // Update game session
+      await db.exec`
+        UPDATE game_sessions 
+        SET current_question_index = ${newQuestionIndex}, 
+            score = ${newScore}, 
+            total_xp = ${newTotalXP},
+            is_complete = ${isGameComplete},
+            completed_at = ${isGameComplete ? new Date() : null}
+        WHERE id = ${req.sessionId}
+      `;
+
+      // Update user XP if earned
+      if (xpEarned > 0) {
+        await auth.updateXP({ xpGained: xpEarned });
+      }
+
+      return {
+        isCorrect,
+        correctAnswer: question.correctAnswer,
+        explanation: question.explanation,
+        xpEarned,
+        newTotalXP,
+        isGameComplete,
+        finalScore: isGameComplete ? newScore : undefined
+      };
+    } catch (error: any) {
+      console.error('Error submitting answer:', error);
+      if (error.code) {
+        throw error; // Re-throw APIError
+      }
+      throw APIError.internal("Failed to submit answer", { originalError: error.message });
     }
-
-    // Get the question details
-    const { question } = await trivia.getQuestionById({ id: req.questionId });
-
-    if (!question) {
-      throw APIError.notFound("Question not found");
-    }
-
-    // Check if answer is correct
-    const isCorrect = req.answer.toLowerCase().trim() === question.correctAnswer.toLowerCase().trim();
-    const xpEarned = isCorrect ? question.xp : 0;
-    const newScore = session.score + (isCorrect ? 1 : 0);
-    const newTotalXP = session.total_xp + xpEarned;
-    const newQuestionIndex = session.current_question_index + 1;
-
-    // Parse question IDs
-    const questionIds = JSON.parse(session.question_ids);
-    const isGameComplete = newQuestionIndex >= questionIds.length;
-
-    // Record the answer
-    await db.exec`
-      INSERT INTO game_answers (session_id, question_id, user_answer, is_correct, xp_earned, answered_at, difficulty, category, type)
-      VALUES (${req.sessionId}, ${req.questionId}, ${req.answer}, ${isCorrect}, ${xpEarned}, NOW(), ${question.difficulty}, ${question.category}, ${question.type})
-    `;
-
-    // Update game session
-    await db.exec`
-      UPDATE game_sessions 
-      SET current_question_index = ${newQuestionIndex}, 
-          score = ${newScore}, 
-          total_xp = ${newTotalXP},
-          is_complete = ${isGameComplete},
-          completed_at = ${isGameComplete ? new Date() : null}
-      WHERE id = ${req.sessionId}
-    `;
-
-    // Update user XP if earned
-    if (xpEarned > 0) {
-      await auth.updateXP({ xpGained: xpEarned });
-    }
-
-    return {
-      isCorrect,
-      correctAnswer: question.correctAnswer,
-      explanation: question.explanation,
-      xpEarned,
-      newTotalXP,
-      isGameComplete,
-      finalScore: isGameComplete ? newScore : undefined
-    };
   }
 );
 
@@ -183,24 +211,38 @@ export const getGameStats = api<void, GetGameStatsResponse>(
   async () => {
     const userInfo = getAuthData()!;
 
-    const gameStats = await getStatsForUser({ userId: userInfo.userID });
+    console.log('Getting game stats for user:', userInfo.userID);
 
-    const favoriteCategory = Object.entries(gameStats.questionsCompletedByCategory)
-      .sort(([, a], [, b]) => b - a)[0]?.[0] || "N/A";
+    try {
+      const gameStats = await getStatsForUser({ userId: userInfo.userID });
 
-    const profile = await auth.getProfile();
+      const favoriteCategory = Object.entries(gameStats.questionsCompletedByCategory)
+        .sort(([, a], [, b]) => b - a)[0]?.[0] || "N/A";
 
-    const averageScore = gameStats.totalQuestionsAnswered > 0 
-      ? (gameStats.totalCorrectAnswers / gameStats.totalQuestionsAnswered) * 100 
-      : 0;
+      const profile = await auth.getProfile();
 
-    return {
-      totalGamesPlayed: gameStats.totalGamesPlayed,
-      totalCorrectAnswers: gameStats.totalCorrectAnswers,
-      averageScore: averageScore,
-      favoriteCategory: favoriteCategory,
-      currentStreak: profile.streak
-    };
+      const averageScore = gameStats.totalQuestionsAnswered > 0 
+        ? (gameStats.totalCorrectAnswers / gameStats.totalQuestionsAnswered) * 100 
+        : 0;
+
+      const stats = {
+        totalGamesPlayed: gameStats.totalGamesPlayed,
+        totalCorrectAnswers: gameStats.totalCorrectAnswers,
+        averageScore: averageScore,
+        favoriteCategory: favoriteCategory,
+        currentStreak: profile.streak
+      };
+
+      console.log('Game stats retrieved:', stats);
+
+      return stats;
+    } catch (error: any) {
+      console.error('Error getting game stats:', error);
+      if (error.code) {
+        throw error; // Re-throw APIError
+      }
+      throw APIError.internal("Failed to get game stats", { originalError: error.message });
+    }
   }
 );
 
@@ -211,22 +253,34 @@ export const getGameHistory = api<{ limit?: number }, { games: GameSession[] }>(
     const userInfo = getAuthData()!;
     const limit = req.limit || 20;
 
-    const games = await db.queryAll<GameSession>`
-      SELECT id, user_id as "userId", question_ids as "questionIds", 
-             current_question_index as "currentQuestionIndex", score, total_xp as "totalXP", 
-             is_complete as "isComplete", started_at as "startedAt", completed_at as "completedAt"
-      FROM game_sessions 
-      WHERE user_id = ${userInfo.userID}
-      ORDER BY started_at DESC
-      LIMIT ${limit}
-    `;
+    console.log('Getting game history for user:', userInfo.userID, 'Limit:', limit);
 
-    // Parse question IDs from JSON
-    const gamesWithParsedIds = games.map(game => ({
-      ...game,
-      questionIds: JSON.parse(game.questionIds as any)
-    }));
+    try {
+      const games = await db.queryAll<GameSession>`
+        SELECT id, user_id as "userId", question_ids as "questionIds", 
+               current_question_index as "currentQuestionIndex", score, total_xp as "totalXP", 
+               is_complete as "isComplete", started_at as "startedAt", completed_at as "completedAt"
+        FROM game_sessions 
+        WHERE user_id = ${userInfo.userID}
+        ORDER BY started_at DESC
+        LIMIT ${limit}
+      `;
 
-    return { games: gamesWithParsedIds };
+      // Parse question IDs from JSON
+      const gamesWithParsedIds = games.map(game => ({
+        ...game,
+        questionIds: JSON.parse(game.questionIds as any)
+      }));
+
+      console.log('Game history retrieved:', gamesWithParsedIds.length, 'games');
+
+      return { games: gamesWithParsedIds };
+    } catch (error: any) {
+      console.error('Error getting game history:', error);
+      if (error.code) {
+        throw error; // Re-throw APIError
+      }
+      throw APIError.internal("Failed to get game history", { originalError: error.message });
+    }
   }
 );

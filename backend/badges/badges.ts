@@ -39,78 +39,88 @@ export interface GetBadgesResponse {
 export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
   { expose: true, method: "GET", path: "/badges", auth: true },
   async (req) => {
-    // Auto-seed badges if none exist
-    const count = await db.queryRow<{ count: string }>`SELECT COUNT(*) as count FROM badges`;
-    if (!count || parseInt(count.count) === 0) {
-      await seedBadgesInternal();
-    }
-
     const currentUser = getAuthData()!;
-    
-    let badgesQuery = `SELECT id, name, description, rarity, is_premium_exclusive as "isPremiumExclusive", unlock_condition as "unlockCondition" FROM badges WHERE 1=1`;
-    const params: any[] = [];
-    let paramIndex = 1;
 
-    if (req.rarity && req.rarity !== 'all') {
-      badgesQuery += ` AND rarity = $${paramIndex}`;
-      params.push(req.rarity);
-      paramIndex++;
+    console.log('Getting badges for user:', currentUser.userID, 'Request:', req);
+
+    try {
+      // Auto-seed badges if none exist
+      const count = await db.queryRow<{ count: string }>`SELECT COUNT(*) as count FROM badges`;
+      if (!count || parseInt(count.count) === 0) {
+        console.log('No badges found, seeding...');
+        await seedBadgesInternal();
+      }
+      
+      let badgesQuery = `SELECT id, name, description, rarity, is_premium_exclusive as "isPremiumExclusive", unlock_condition as "unlockCondition" FROM badges WHERE 1=1`;
+      const params: any[] = [];
+      let paramIndex = 1;
+
+      if (req.rarity && req.rarity !== 'all') {
+        badgesQuery += ` AND rarity = $${paramIndex}`;
+        params.push(req.rarity);
+        paramIndex++;
+      }
+
+      if (req.premiumOnly) {
+        badgesQuery += ` AND is_premium_exclusive = $${paramIndex}`;
+        params.push(req.premiumOnly);
+      }
+
+      badgesQuery += ` ORDER BY 
+        CASE rarity
+          WHEN 'common' THEN 1
+          WHEN 'uncommon' THEN 2
+          WHEN 'rare' THEN 3
+          WHEN 'epic' THEN 4
+        END, 
+        name`;
+
+      const allBadges = await db.rawQueryAll<Badge>(badgesQuery, ...params);
+
+      const userBadgesResult = await db.query`
+        SELECT 
+          ub.badge_id as "badgeId", 
+          ub.user_id as "userId", 
+          ub.unlocked_at as "unlockedAt",
+          b.id, 
+          b.name, 
+          b.description, 
+          b.rarity, 
+          b.unlock_condition as "unlockCondition", 
+          b.is_premium_exclusive as "isPremiumExclusive"
+        FROM user_badges ub
+        JOIN badges b ON ub.badge_id = b.id
+        WHERE ub.user_id = ${currentUser.userID}
+        ORDER BY ub.unlocked_at DESC
+      `;
+      
+      const userBadges: UserBadge[] = [];
+      for await (const row of userBadgesResult) {
+          userBadges.push({
+              badgeId: row.badgeId,
+              userId: row.userId,
+              unlockedAt: row.unlockedAt,
+              badge: {
+                  id: row.id,
+                  name: row.name,
+                  description: row.description,
+                  rarity: row.rarity as BadgeRarity,
+                  unlockCondition: row.unlockCondition,
+                  isPremiumExclusive: row.isPremiumExclusive,
+              }
+          });
+      }
+
+      console.log('Badges retrieved:', { totalBadges: allBadges.length, userBadges: userBadges.length });
+
+      return {
+        allBadges,
+        userBadges
+      };
+    } catch (error: any) {
+      console.error('Error getting badges:', error);
+      throw error;
     }
-
-    if (req.premiumOnly) {
-      badgesQuery += ` AND is_premium_exclusive = $${paramIndex}`;
-      params.push(req.premiumOnly);
-    }
-
-    badgesQuery += ` ORDER BY 
-      CASE rarity
-        WHEN 'common' THEN 1
-        WHEN 'uncommon' THEN 2
-        WHEN 'rare' THEN 3
-        WHEN 'epic' THEN 4
-      END, 
-      name`;
-
-    const allBadges = await db.rawQueryAll<Badge>(badgesQuery, ...params);
-
-    const userBadgesResult = await db.query`
-      SELECT 
-        ub.badge_id as "badgeId", 
-        ub.user_id as "userId", 
-        ub.unlocked_at as "unlockedAt",
-        b.id, 
-        b.name, 
-        b.description, 
-        b.rarity, 
-        b.unlock_condition as "unlockCondition", 
-        b.is_premium_exclusive as "isPremiumExclusive"
-      FROM user_badges ub
-      JOIN badges b ON ub.badge_id = b.id
-      WHERE ub.user_id = ${currentUser.userID}
-      ORDER BY ub.unlocked_at DESC
-    `;
-    
-    const userBadges: UserBadge[] = [];
-    for await (const row of userBadgesResult) {
-        userBadges.push({
-            badgeId: row.badgeId,
-            userId: row.userId,
-            unlockedAt: row.unlockedAt,
-            badge: {
-                id: row.id,
-                name: row.name,
-                description: row.description,
-                rarity: row.rarity as BadgeRarity,
-                unlockCondition: row.unlockCondition,
-                isPremiumExclusive: row.isPremiumExclusive,
-            }
-        });
-    }
-
-    return {
-      allBadges,
-      userBadges
-    };
   }
 );
 
@@ -118,30 +128,38 @@ export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
 export const seedBadges = api<void, { message: string }>(
   { expose: true, method: "POST", path: "/badges/seed" },
   async () => {
+    console.log('Manual badge seeding requested');
     return await seedBadgesInternal();
   }
 );
 
 async function seedBadgesInternal(): Promise<{ message: string }> {
-  // Check if badges already exist
-  const existingCount = await db.queryRow<{ count: string }>`
-    SELECT COUNT(*) as count FROM badges
-  `;
-
-  if (existingCount?.count && parseInt(existingCount.count) > 0) {
-    return { message: "Badges already seeded" };
-  }
-
-  const badges = getSampleBadges();
-  
-  for (const badge of badges) {
-    await db.exec`
-      INSERT INTO badges (id, name, description, rarity, unlock_condition, is_premium_exclusive)
-      VALUES (${badge.id}, ${badge.name}, ${badge.description}, ${badge.rarity}, ${badge.unlockCondition}, ${badge.isPremiumExclusive})
+  try {
+    // Check if badges already exist
+    const existingCount = await db.queryRow<{ count: string }>`
+      SELECT COUNT(*) as count FROM badges
     `;
-  }
 
-  return { message: `Seeded ${badges.length} badges` };
+    if (existingCount?.count && parseInt(existingCount.count) > 0) {
+      console.log('Badges already seeded, count:', existingCount.count);
+      return { message: "Badges already seeded" };
+    }
+
+    const badges = getSampleBadges();
+    
+    for (const badge of badges) {
+      await db.exec`
+        INSERT INTO badges (id, name, description, rarity, unlock_condition, is_premium_exclusive)
+        VALUES (${badge.id}, ${badge.name}, ${badge.description}, ${badge.rarity}, ${badge.unlockCondition}, ${badge.isPremiumExclusive})
+      `;
+    }
+
+    console.log('Badges seeded successfully, count:', badges.length);
+    return { message: `Seeded ${badges.length} badges` };
+  } catch (error: any) {
+    console.error('Error seeding badges:', error);
+    throw error;
+  }
 }
 
 export interface CheckForNewBadgesResponse {
@@ -153,123 +171,136 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
   { expose: true, method: "POST", path: "/badges/check", auth: true },
   async () => {
     const currentUser = getAuthData()!;
-    const userProfile = await auth.getProfile();
-    const gameStats = await game.getStatsForUser({ userId: currentUser.userID });
 
-    const allBadges = getSampleBadges();
-    const userBadgesRows = await db.query`SELECT badge_id FROM user_badges WHERE user_id = ${currentUser.userID}`;
-    const unlockedBadgeIds = new Set<string>();
-    for await (const row of userBadgesRows) {
-        unlockedBadgeIds.add(row.badge_id);
+    console.log('Checking for new badges for user:', currentUser.userID);
+
+    try {
+      const userProfile = await auth.getProfile();
+      const gameStats = await game.getStatsForUser({ userId: currentUser.userID });
+
+      console.log('User profile and game stats loaded for badge check');
+
+      const allBadges = getSampleBadges();
+      const userBadgesRows = await db.query`SELECT badge_id FROM user_badges WHERE user_id = ${currentUser.userID}`;
+      const unlockedBadgeIds = new Set<string>();
+      for await (const row of userBadgesRows) {
+          unlockedBadgeIds.add(row.badge_id);
+      }
+
+      const newlyUnlocked: Badge[] = [];
+
+      for (const badge of allBadges) {
+        if (unlockedBadgeIds.has(badge.id)) {
+          continue;
+        }
+
+        if (badge.isPremiumExclusive && !userProfile.isPremium) {
+          continue;
+        }
+
+        let conditionMet = false;
+        switch (badge.id) {
+          // Common
+          case "badge-first-steps":
+            conditionMet = gameStats.totalQuestionsAnswered >= 1;
+            break;
+          case "badge-getting-started":
+            conditionMet = gameStats.totalCorrectAnswers >= 10;
+            break;
+          case "badge-scripture-seeker":
+            conditionMet = gameStats.totalQuestionsAnswered >= 25;
+            break;
+          case "badge-daily-devotion":
+            conditionMet = userProfile.streak >= 3;
+            break;
+          case "badge-quick-learner":
+            conditionMet = gameStats.correctAnswersByDifficulty.beginner >= 5;
+            break;
+          case "badge-multiple-choice-master":
+            conditionMet = gameStats.questionsCompletedByType.multiple_choice >= 20;
+            break;
+          case "badge-true-false-ace":
+            conditionMet = gameStats.questionsCompletedByType.true_false >= 15;
+            break;
+          case "badge-fill-blank-scholar":
+            conditionMet = gameStats.questionsCompletedByType.fill_blank >= 10;
+            break;
+          
+          // Uncommon
+          case "badge-scripture-scholar":
+            conditionMet = gameStats.totalCorrectAnswers >= 50;
+            break;
+          case "badge-consistent-student":
+            conditionMet = userProfile.streak >= 7;
+            break;
+          case "badge-people-of-faith":
+            conditionMet = gameStats.questionsCompletedByCategory.people >= 25;
+            break;
+          case "badge-miracle-worker":
+            conditionMet = gameStats.questionsCompletedByCategory.miracles >= 20;
+            break;
+          case "badge-speed-reader":
+            conditionMet = gameStats.timedChallengesCompleted >= 10;
+            break;
+          case "badge-intermediate-scholar":
+            conditionMet = gameStats.correctAnswersByDifficulty.intermediate >= 15;
+            break;
+
+          // Rare
+          case "badge-bible-master":
+            conditionMet = gameStats.totalCorrectAnswers >= 100;
+            break;
+          case "badge-devoted-disciple":
+            conditionMet = userProfile.streak >= 14;
+            break;
+          case "badge-wisdom-seeker":
+            conditionMet = gameStats.questionsCompletedByCategory.wisdom >= 30;
+            break;
+          case "badge-advanced-scholar":
+            conditionMet = gameStats.correctAnswersByDifficulty.advanced >= 20;
+            break;
+
+          // Epic (Non-Premium)
+          case "badge-scripture-champion":
+            conditionMet = gameStats.totalCorrectAnswers >= 500;
+            break;
+          case "badge-faithful-servant":
+            conditionMet = userProfile.streak >= 30;
+            break;
+
+          // Epic Premium (Gold) Badges
+          case "badge-golden-pioneer":
+            conditionMet = userProfile.isPremium;
+            break;
+          case "badge-golden-champion":
+            conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 500;
+            break;
+          case "badge-golden-servant":
+            conditionMet = userProfile.isPremium && userProfile.streak >= 30;
+            break;
+          case "badge-crown-of-glory":
+            conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 1000;
+            break;
+        }
+
+        if (conditionMet) {
+          console.log('Badge condition met for:', badge.id);
+          await db.exec`
+            INSERT INTO user_badges (user_id, badge_id, unlocked_at)
+            VALUES (${currentUser.userID}, ${badge.id}, NOW())
+            ON CONFLICT (user_id, badge_id) DO NOTHING
+          `;
+          newlyUnlocked.push(badge);
+        }
+      }
+
+      console.log('Badge check completed, newly unlocked:', newlyUnlocked.length);
+
+      return { unlockedBadges: newlyUnlocked };
+    } catch (error: any) {
+      console.error('Error checking for new badges:', error);
+      throw error;
     }
-
-    const newlyUnlocked: Badge[] = [];
-
-    for (const badge of allBadges) {
-      if (unlockedBadgeIds.has(badge.id)) {
-        continue;
-      }
-
-      if (badge.isPremiumExclusive && !userProfile.isPremium) {
-        continue;
-      }
-
-      let conditionMet = false;
-      switch (badge.id) {
-        // Common
-        case "badge-first-steps":
-          conditionMet = gameStats.totalQuestionsAnswered >= 1;
-          break;
-        case "badge-getting-started":
-          conditionMet = gameStats.totalCorrectAnswers >= 10;
-          break;
-        case "badge-scripture-seeker":
-          conditionMet = gameStats.totalQuestionsAnswered >= 25;
-          break;
-        case "badge-daily-devotion":
-          conditionMet = userProfile.streak >= 3;
-          break;
-        case "badge-quick-learner":
-          conditionMet = gameStats.correctAnswersByDifficulty.beginner >= 5;
-          break;
-        case "badge-multiple-choice-master":
-          conditionMet = gameStats.questionsCompletedByType.multiple_choice >= 20;
-          break;
-        case "badge-true-false-ace":
-          conditionMet = gameStats.questionsCompletedByType.true_false >= 15;
-          break;
-        case "badge-fill-blank-scholar":
-          conditionMet = gameStats.questionsCompletedByType.fill_blank >= 10;
-          break;
-        
-        // Uncommon
-        case "badge-scripture-scholar":
-          conditionMet = gameStats.totalCorrectAnswers >= 50;
-          break;
-        case "badge-consistent-student":
-          conditionMet = userProfile.streak >= 7;
-          break;
-        case "badge-people-of-faith":
-          conditionMet = gameStats.questionsCompletedByCategory.people >= 25;
-          break;
-        case "badge-miracle-worker":
-          conditionMet = gameStats.questionsCompletedByCategory.miracles >= 20;
-          break;
-        case "badge-speed-reader":
-          conditionMet = gameStats.timedChallengesCompleted >= 10;
-          break;
-        case "badge-intermediate-scholar":
-          conditionMet = gameStats.correctAnswersByDifficulty.intermediate >= 15;
-          break;
-
-        // Rare
-        case "badge-bible-master":
-          conditionMet = gameStats.totalCorrectAnswers >= 100;
-          break;
-        case "badge-devoted-disciple":
-          conditionMet = userProfile.streak >= 14;
-          break;
-        case "badge-wisdom-seeker":
-          conditionMet = gameStats.questionsCompletedByCategory.wisdom >= 30;
-          break;
-        case "badge-advanced-scholar":
-          conditionMet = gameStats.correctAnswersByDifficulty.advanced >= 20;
-          break;
-
-        // Epic (Non-Premium)
-        case "badge-scripture-champion":
-          conditionMet = gameStats.totalCorrectAnswers >= 500;
-          break;
-        case "badge-faithful-servant":
-          conditionMet = userProfile.streak >= 30;
-          break;
-
-        // Epic Premium (Gold) Badges
-        case "badge-golden-pioneer":
-          conditionMet = userProfile.isPremium;
-          break;
-        case "badge-golden-champion":
-          conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 500;
-          break;
-        case "badge-golden-servant":
-          conditionMet = userProfile.isPremium && userProfile.streak >= 30;
-          break;
-        case "badge-crown-of-glory":
-          conditionMet = userProfile.isPremium && gameStats.totalCorrectAnswers >= 1000;
-          break;
-      }
-
-      if (conditionMet) {
-        await db.exec`
-          INSERT INTO user_badges (user_id, badge_id, unlocked_at)
-          VALUES (${currentUser.userID}, ${badge.id}, NOW())
-          ON CONFLICT (user_id, badge_id) DO NOTHING
-        `;
-        newlyUnlocked.push(badge);
-      }
-    }
-
-    return { unlockedBadges: newlyUnlocked };
   }
 );
 

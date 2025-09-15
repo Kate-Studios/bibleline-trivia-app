@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '../contexts/AuthContext';
 import type { Chat, Message } from '~backend/auth/chat';
-import { MessageSquare, Users, Send, Plus, Crown } from 'lucide-react';
+import { MessageSquare, Users, Send, Plus, Crown, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 export function ChatPage() {
@@ -17,7 +17,9 @@ export function ChatPage() {
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const streamRef = useRef<any>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -31,11 +33,17 @@ export function ChatPage() {
     if (!user) return;
     const backend = getAuthenticatedBackend();
     try {
+      console.log('Loading chats...');
       const response = await backend.auth.getChats();
+      console.log('Chats loaded:', response.chats);
       setChats(response.chats);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to load chats:', error);
-      toast({ title: "Error", description: "Could not load chats.", variant: "destructive" });
+      toast({ 
+        title: "Error", 
+        description: error?.message || "Could not load chats.", 
+        variant: "destructive" 
+      });
     } finally {
       setIsLoading(false);
     }
@@ -46,25 +54,40 @@ export function ChatPage() {
   }, [user, getAuthenticatedBackend]);
 
   useEffect(() => {
-    if (!selectedChat) return;
+    if (!selectedChat) {
+      // Clean up existing stream
+      if (streamRef.current && typeof streamRef.current.close === 'function') {
+        streamRef.current.close();
+        streamRef.current = null;
+      }
+      return;
+    }
 
-    let stream: any;
     let isMounted = true;
     const backend = getAuthenticatedBackend();
 
     const connect = async () => {
+      setIsConnecting(true);
       try {
+        console.log('Loading messages for chat:', selectedChat.id);
+        
         // Load initial messages
         const response = await backend.auth.getMessages({ chatId: selectedChat.id });
+        console.log('Messages loaded:', response.messages);
+        
         if (isMounted) {
           setMessages(response.messages);
         }
 
         // Establish WebSocket connection
-        stream = await backend.auth.chatStream({ chatId: selectedChat.id });
+        console.log('Establishing WebSocket connection...');
+        const stream = await backend.auth.chatStream({ chatId: selectedChat.id });
+        streamRef.current = stream;
 
+        console.log('WebSocket connected, listening for messages...');
         for await (const message of stream) {
           if (!isMounted) break;
+          console.log('Received message:', message);
           setMessages((prevMessages) => {
             // Avoid adding duplicate messages if already present
             if (prevMessages.find(m => m.id === message.id)) {
@@ -73,10 +96,18 @@ export function ChatPage() {
             return [...prevMessages, message];
           });
         }
-      } catch (error) {
+      } catch (error: any) {
         if (isMounted) {
-          console.error("Chat stream error:", error);
-          toast({ title: "Connection Error", description: "Lost connection to chat.", variant: "destructive" });
+          console.error("Chat connection error:", error);
+          toast({ 
+            title: "Connection Error", 
+            description: error?.message || "Lost connection to chat.", 
+            variant: "destructive" 
+          });
+        }
+      } finally {
+        if (isMounted) {
+          setIsConnecting(false);
         }
       }
     };
@@ -85,8 +116,9 @@ export function ChatPage() {
 
     return () => {
       isMounted = false;
-      if (stream && typeof stream.close === 'function') {
-        stream.close();
+      if (streamRef.current && typeof streamRef.current.close === 'function') {
+        streamRef.current.close();
+        streamRef.current = null;
       }
     };
   }, [selectedChat, getAuthenticatedBackend, toast]);
@@ -97,14 +129,19 @@ export function ChatPage() {
 
     setIsSending(true);
     try {
+      console.log('Sending message:', newMessage);
       await backend.auth.sendMessage({
         chatId: selectedChat.id,
         content: newMessage.trim()
       });
       setNewMessage('');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to send message:', error);
-      toast({ title: "Error", description: "Could not send message.", variant: "destructive" });
+      toast({ 
+        title: "Error", 
+        description: error?.message || "Could not send message.", 
+        variant: "destructive" 
+      });
     } finally {
       setIsSending(false);
     }
@@ -213,6 +250,9 @@ export function ChatPage() {
                       Premium
                     </Badge>
                   )}
+                  {isConnecting && (
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                  )}
                 </CardTitle>
                 <CardDescription className="text-slate-400">
                   {selectedChat.participants.length} participant{selectedChat.participants.length !== 1 ? 's' : ''}
@@ -278,7 +318,11 @@ export function ChatPage() {
                       disabled={!newMessage.trim() || isSending}
                       className="bg-sky-600 hover:bg-sky-500"
                     >
-                      <Send className="h-4 w-4" />
+                      {isSending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
                     </Button>
                   </div>
                 </div>

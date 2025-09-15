@@ -18,9 +18,10 @@ export interface GetQuestionByIdRequest {
   id: string;
 }
 
-// Sample questions data - kept for fallback if Supabase is unavailable
+// Sample questions data - enhanced with more variety
 function getSampleQuestions(): Question[] {
   return [
+    // Multiple Choice - Beginner (20)
     {
       id: "mc-b-001", type: "multiple_choice", prompt: "Who was the first man created by God?", verseRef: "Genesis 2:7",
       options: ["Abraham", "Adam", "Moses", "Noah"], correctAnswer: "Adam", correctIndex: 1,
@@ -80,6 +81,282 @@ function getSampleQuestions(): Question[] {
       options: ["David", "Samson", "Solomon", "Daniel"], correctAnswer: "Samson", correctIndex: 1,
       category: "people", difficulty: "beginner", xp: 10,
       explanation: "Samson's strength was legendary, a gift from God as long as he remained a Nazarite."
+    },
+    {
+      id: "mc-b-011", type: "multiple_choice", prompt: "What was Moses' brother's name?", verseRef: "Exodus 4:14",
+      options: ["Aaron", "Joshua", "Caleb", "Miriam"], correctAnswer: "Aaron", correctIndex: 0,
+      category: "people", difficulty: "beginner", xp: 10,
+      explanation: "And the anger of the LORD was kindled against Moses, and he said, Is not Aaron the Levite thy brother?"
+    },
+    {
+      id: "mc-b-012", type: "multiple_choice", prompt: "How many books are in the New Testament?", verseRef: "General Knowledge",
+      options: ["25", "26", "27", "28"], correctAnswer: "27", correctIndex: 2,
+      category: "history", difficulty: "beginner", xp: 10,
+      explanation: "The New Testament contains 27 books, from Matthew to Revelation."
+    },
+    {
+      id: "mc-b-013", type: "multiple_choice", prompt: "Who was the wisest king of Israel?", verseRef: "1 Kings 3:12",
+      options: ["David", "Solomon", "Saul", "Josiah"], correctAnswer: "Solomon", correctIndex: 1,
+      category: "people", difficulty: "beginner", xp: 10,
+      explanation: "Behold, I have done according to thy words: lo, I have given thee a wise and an understanding heart."
+    },
+    {
+      id: "mc-b-014", type: "multiple_choice", prompt: "What did God use to destroy the earth in Noah's time?", verseRef: "Genesis 7:12",
+      options: ["Fire", "Flood", "Earthquake", "Plague"], correctAnswer: "Flood", correctIndex: 1,
+      category: "history", difficulty: "beginner", xp: 10,
+      explanation: "And the rain was upon the earth forty days and forty nights."
+    },
+    {
+      id: "mc-b-015", type: "multiple_choice", prompt: "Who was thrown into the lion's den?", verseRef: "Daniel 6:16",
+      options: ["Daniel", "Shadrach", "Meshach", "Abednego"], correctAnswer: "Daniel", correctIndex: 0,
+      category: "people", difficulty: "beginner", xp: 10,
+      explanation: "Then the king commanded, and they brought Daniel, and cast him into the den of lions."
+    },
+    {
+      id: "mc-b-016", type: "multiple_choice", prompt: "What sea did Moses part?", verseRef: "Exodus 14:21",
+      options: ["Dead Sea", "Red Sea", "Sea of Galilee", "Mediterranean Sea"], correctAnswer: "Red Sea", correctIndex: 1,
+      category: "miracles", difficulty: "beginner", xp: 10,
+      explanation: "And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night."
+    },
+    {
+      id: "mc-b-017", type: "multiple_choice", prompt: "Who was the mother of Jesus?", verseRef: "Matthew 1:18",
+      options: ["Martha", "Mary", "Elizabeth", "Ruth"], correctAnswer: "Mary", correctIndex: 1,
+      category: "people", difficulty: "beginner", xp: 10,
+      explanation: "Now the birth of Jesus Christ was on this wise: When as his mother Mary was espoused to Joseph."
+    },
+    {
+      id: "mc-b-018", type: "multiple_choice", prompt: "How many commandments did God give Moses?", verseRef: "Exodus 34:28",
+      options: ["8", "10", "12", "15"], correctAnswer: "10", correctIndex: 1,
+      category: "history", difficulty: "beginner", xp: 10,
+      explanation: "And he wrote upon the tables the words of the covenant, the ten commandments."
+    },
+    {
+      id: "mc-b-019", type: "multiple_choice", prompt: "What was Jesus' first miracle?", verseRef: "John 2:11",
+      options: ["Healing the blind", "Walking on water", "Turning water to wine", "Feeding 5000"], correctAnswer: "Turning water to wine", correctIndex: 2,
+      category: "miracles", difficulty: "beginner", xp: 10,
+      explanation: "This beginning of miracles did Jesus in Cana of Galilee, and manifested forth his glory."
+    },
+    {
+      id: "mc-b-020", type: "multiple_choice", prompt: "Who was the first king of Israel?", verseRef: "1 Samuel 10:24",
+      options: ["David", "Solomon", "Saul", "Samuel"], correctAnswer: "Saul", correctIndex: 2,
+      category: "people", difficulty: "beginner", xp: 10,
+      explanation: "And Samuel said to all the people, See ye him whom the LORD hath chosen, that there is none like him among all the people?"
+    },
+
+    // True/False Questions (15)
+    {
+      id: "tf-b-001", type: "true_false", prompt: "Moses received the Ten Commandments on Mount Sinai.", verseRef: "Exodus 19:20",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "history", difficulty: "beginner", xp: 8,
+      explanation: "And the LORD came down upon mount Sinai, on the top of the mount: and the LORD called Moses up to the top of the mount; and Moses went up."
+    },
+    {
+      id: "tf-b-002", type: "true_false", prompt: "Jesus had 10 disciples.", verseRef: "Matthew 10:1",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "people", difficulty: "beginner", xp: 8,
+      explanation: "Jesus chose twelve disciples, not ten."
+    },
+    {
+      id: "tf-b-003", type: "true_false", prompt: "David killed Goliath with a sword.", verseRef: "1 Samuel 17:50",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "people", difficulty: "beginner", xp: 8,
+      explanation: "So David prevailed over the Philistine with a sling and with a stone, and smote the Philistine, and slew him; but there was no sword in the hand of David."
+    },
+    {
+      id: "tf-b-004", type: "true_false", prompt: "Jesus was born in a stable.", verseRef: "Luke 2:7",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "history", difficulty: "beginner", xp: 8,
+      explanation: "The Bible says Jesus was laid in a manger, but doesn't specifically mention a stable."
+    },
+    {
+      id: "tf-b-005", type: "true_false", prompt: "Jonah was swallowed by a whale.", verseRef: "Jonah 1:17",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "people", difficulty: "beginner", xp: 8,
+      explanation: "The Bible says 'great fish,' not specifically a whale."
+    },
+    {
+      id: "tf-i-001", type: "true_false", prompt: "Elijah was taken up to heaven in a chariot of fire.", verseRef: "2 Kings 2:11",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "people", difficulty: "intermediate", xp: 12,
+      explanation: "And it came to pass, as they still went on, and talked, that, behold, there appeared a chariot of fire, and horses of fire, and parted them both asunder; and Elijah went up by a whirlwind into heaven."
+    },
+    {
+      id: "tf-i-002", type: "true_false", prompt: "Paul was one of the original twelve apostles.", verseRef: "Acts 9",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "people", difficulty: "intermediate", xp: 12,
+      explanation: "Paul was called as an apostle later, after Jesus' resurrection and ascension."
+    },
+    {
+      id: "tf-i-003", type: "true_false", prompt: "Jesus fasted for 40 days in the wilderness.", verseRef: "Matthew 4:2",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "history", difficulty: "intermediate", xp: 12,
+      explanation: "And when he had fasted forty days and forty nights, he was afterward an hungred."
+    },
+    {
+      id: "tf-i-004", type: "true_false", prompt: "The ark of the covenant contained only the stone tablets.", verseRef: "Hebrews 9:4",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "history", difficulty: "intermediate", xp: 12,
+      explanation: "The ark also contained Aaron's rod and a pot of manna."
+    },
+    {
+      id: "tf-i-005", type: "true_false", prompt: "Job lived in the land of Uz.", verseRef: "Job 1:1",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "people", difficulty: "intermediate", xp: 12,
+      explanation: "There was a man in the land of Uz, whose name was Job."
+    },
+    {
+      id: "tf-a-001", type: "true_false", prompt: "The book of Esther mentions God by name.", verseRef: "Book of Esther",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "history", difficulty: "advanced", xp: 16,
+      explanation: "The book of Esther is unique in that it never explicitly mentions God's name."
+    },
+    {
+      id: "tf-a-002", type: "true_false", prompt: "Melchizedek was both a king and a priest.", verseRef: "Genesis 14:18",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "people", difficulty: "advanced", xp: 16,
+      explanation: "And Melchizedek king of Salem brought forth bread and wine: and he was the priest of the most high God."
+    },
+    {
+      id: "tf-a-003", type: "true_false", prompt: "The shortest verse in the Bible is in the Old Testament.", verseRef: "John 11:35",
+      options: ["True", "False"], correctAnswer: "False", correctIndex: 1,
+      category: "history", difficulty: "advanced", xp: 16,
+      explanation: "The shortest verse is 'Jesus wept' in John 11:35, which is in the New Testament."
+    },
+    {
+      id: "tf-a-004", type: "true_false", prompt: "Gamaliel was Paul's teacher.", verseRef: "Acts 22:3",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "people", difficulty: "advanced", xp: 16,
+      explanation: "I am verily a man which am a Jew, born in Tarsus, a city in Cilicia, yet brought up in this city at the feet of Gamaliel."
+    },
+    {
+      id: "tf-a-005", type: "true_false", prompt: "There are 66 books in the Protestant Bible.", verseRef: "General Knowledge",
+      options: ["True", "False"], correctAnswer: "True", correctIndex: 0,
+      category: "history", difficulty: "advanced", xp: 16,
+      explanation: "The Protestant Bible contains 39 Old Testament books and 27 New Testament books, totaling 66."
+    },
+
+    // Fill in the Blank Questions (10)
+    {
+      id: "fb-b-001", type: "fill_blank", prompt: "In the beginning was the _____, and the _____ was with God.", verseRef: "John 1:1",
+      correctAnswer: "Word",
+      category: "salvation", difficulty: "beginner", xp: 12,
+      explanation: "In the beginning was the Word, and the Word was with God, and the Word was God."
+    },
+    {
+      id: "fb-b-002", type: "fill_blank", prompt: "The Lord is my _____, I shall not want.", verseRef: "Psalm 23:1",
+      correctAnswer: "shepherd",
+      category: "wisdom", difficulty: "beginner", xp: 12,
+      explanation: "The LORD is my shepherd; I shall not want."
+    },
+    {
+      id: "fb-b-003", type: "fill_blank", prompt: "For God so loved the _____, that he gave his only begotten Son.", verseRef: "John 3:16",
+      correctAnswer: "world",
+      category: "salvation", difficulty: "beginner", xp: 12,
+      explanation: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+    },
+    {
+      id: "fb-i-001", type: "fill_blank", prompt: "Trust in the LORD with all thine heart; and lean not unto thine own _____.", verseRef: "Proverbs 3:5",
+      correctAnswer: "understanding",
+      category: "wisdom", difficulty: "intermediate", xp: 15,
+      explanation: "Trust in the LORD with all thine heart; and lean not unto thine own understanding."
+    },
+    {
+      id: "fb-i-002", type: "fill_blank", prompt: "I can do all things through _____ which strengtheneth me.", verseRef: "Philippians 4:13",
+      correctAnswer: "Christ",
+      category: "salvation", difficulty: "intermediate", xp: 15,
+      explanation: "I can do all things through Christ which strengtheneth me."
+    },
+    {
+      id: "fb-i-003", type: "fill_blank", prompt: "Faith comes by hearing, and hearing by the _____ of God.", verseRef: "Romans 10:17",
+      correctAnswer: "word",
+      category: "salvation", difficulty: "intermediate", xp: 15,
+      explanation: "So then faith cometh by hearing, and hearing by the word of God."
+    },
+    {
+      id: "fb-a-001", type: "fill_blank", prompt: "The _____ of the Lord is the beginning of wisdom.", verseRef: "Proverbs 9:10",
+      correctAnswer: "fear",
+      category: "wisdom", difficulty: "advanced", xp: 18,
+      explanation: "The fear of the LORD is the beginning of wisdom: and the knowledge of the holy is understanding."
+    },
+    {
+      id: "fb-a-002", type: "fill_blank", prompt: "Be ye therefore _____, even as your Father which is in heaven is _____.", verseRef: "Matthew 5:48",
+      correctAnswer: "perfect",
+      category: "salvation", difficulty: "advanced", xp: 18,
+      explanation: "Be ye therefore perfect, even as your Father which is in heaven is perfect."
+    },
+    {
+      id: "fb-a-003", type: "fill_blank", prompt: "All scripture is given by inspiration of God, and is profitable for _____.", verseRef: "2 Timothy 3:16",
+      correctAnswer: "doctrine",
+      category: "wisdom", difficulty: "advanced", xp: 18,
+      explanation: "All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness."
+    },
+    {
+      id: "fb-a-004", type: "fill_blank", prompt: "Without _____ it is impossible to please him.", verseRef: "Hebrews 11:6",
+      correctAnswer: "faith",
+      category: "salvation", difficulty: "advanced", xp: 18,
+      explanation: "But without faith it is impossible to please him: for he that cometh to God must believe that he is, and that he is a rewarder of them that diligently seek him."
+    },
+
+    // Timed Challenge Questions (10)
+    {
+      id: "tc-b-001", type: "timed_challenge", prompt: "How many plagues did God send upon Egypt?", verseRef: "Exodus 7-12",
+      options: ["8", "9", "10", "11"], correctAnswer: "10", correctIndex: 2,
+      category: "history", difficulty: "beginner", xp: 15, timeLimit: 15,
+      explanation: "God sent ten plagues upon Egypt before Pharaoh released the Israelites."
+    },
+    {
+      id: "tc-b-002", type: "timed_challenge", prompt: "Who walked on water with Jesus?", verseRef: "Matthew 14:29",
+      options: ["John", "Peter", "James", "Andrew"], correctAnswer: "Peter", correctIndex: 1,
+      category: "miracles", difficulty: "beginner", xp: 15, timeLimit: 15,
+      explanation: "And he said, Come. And when Peter was come down out of the ship, he walked on the water, to go to Jesus."
+    },
+    {
+      id: "tc-b-003", type: "timed_challenge", prompt: "How many days was Lazarus dead before Jesus raised him?", verseRef: "John 11:39",
+      options: ["2", "3", "4", "5"], correctAnswer: "4", correctIndex: 2,
+      category: "miracles", difficulty: "beginner", xp: 15, timeLimit: 15,
+      explanation: "Jesus said, Take ye away the stone. Martha, the sister of him that was dead, saith unto him, Lord, by this time he stinketh: for he hath been dead four days."
+    },
+    {
+      id: "tc-b-004", type: "timed_challenge", prompt: "How many stones did David pick up to fight Goliath?", verseRef: "1 Samuel 17:40",
+      options: ["3", "4", "5", "6"], correctAnswer: "5", correctIndex: 2,
+      category: "people", difficulty: "beginner", xp: 15, timeLimit: 15,
+      explanation: "And he took his staff in his hand, and chose him five smooth stones out of the brook."
+    },
+    {
+      id: "tc-b-005", type: "timed_challenge", prompt: "How many years did the Israelites wander in the wilderness?", verseRef: "Numbers 32:13",
+      options: ["30", "35", "40", "45"], correctAnswer: "40", correctIndex: 2,
+      category: "history", difficulty: "beginner", xp: 15, timeLimit: 15,
+      explanation: "And the LORD'S anger was kindled against Israel, and he made them wander in the wilderness forty years."
+    },
+    {
+      id: "tc-i-001", type: "timed_challenge", prompt: "Who was the mother of Samuel?", verseRef: "1 Samuel 1:20",
+      options: ["Ruth", "Hannah", "Rachel", "Leah"], correctAnswer: "Hannah", correctIndex: 1,
+      category: "people", difficulty: "intermediate", xp: 20, timeLimit: 12,
+      explanation: "Wherefore it came to pass, when the time was come about after Hannah had conceived, that she bare a son, and called his name Samuel."
+    },
+    {
+      id: "tc-i-002", type: "timed_challenge", prompt: "How many wives did Solomon have?", verseRef: "1 Kings 11:3",
+      options: ["500", "700", "900", "1000"], correctAnswer: "700", correctIndex: 1,
+      category: "people", difficulty: "intermediate", xp: 20, timeLimit: 12,
+      explanation: "And he had seven hundred wives, princesses, and three hundred concubines."
+    },
+    {
+      id: "tc-i-003", type: "timed_challenge", prompt: "Who interpreted Pharaoh's dreams?", verseRef: "Genesis 41:25",
+      options: ["Moses", "Joseph", "Daniel", "Ezekiel"], correctAnswer: "Joseph", correctIndex: 1,
+      category: "people", difficulty: "intermediate", xp: 20, timeLimit: 12,
+      explanation: "And Joseph said unto Pharaoh, The dream of Pharaoh is one: God hath shewed Pharaoh what he is about to do."
+    },
+    {
+      id: "tc-i-004", type: "timed_challenge", prompt: "How many days did it rain during the flood?", verseRef: "Genesis 7:12",
+      options: ["30", "40", "50", "60"], correctAnswer: "40", correctIndex: 1,
+      category: "history", difficulty: "intermediate", xp: 20, timeLimit: 12,
+      explanation: "And the rain was upon the earth forty days and forty nights."
+    },
+    {
+      id: "tc-a-001", type: "timed_challenge", prompt: "Who was the Roman governor when Jesus was crucified?", verseRef: "Matthew 27:2",
+      options: ["Herod", "Pilate", "Felix", "Festus"], correctAnswer: "Pilate", correctIndex: 1,
+      category: "people", difficulty: "advanced", xp: 25, timeLimit: 10,
+      explanation: "And when they had bound him, they led him away, and delivered him to Pontius Pilate the governor."
     }
   ];
 }
@@ -89,9 +366,11 @@ export const getQuestionById = api<GetQuestionByIdRequest, { question: Question 
   { expose: false, method: "POST", path: "/trivia/internal/question" },
   async ({ id }) => {
     try {
+      console.log('Getting question by ID:', id);
       // For now, use sample questions as fallback
       const questions = getSampleQuestions();
       const question = questions.find(q => q.id === id);
+      console.log('Question found:', question ? 'yes' : 'no');
       return { question: question || null };
     } catch (error) {
       console.error('Error fetching question by ID:', error);
@@ -105,6 +384,7 @@ export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
   { expose: true, method: "POST", path: "/trivia/questions" },
   async (req) => {
     try {
+      console.log('Getting questions with filters:', req);
       const allQuestions = getSampleQuestions();
       let filteredQuestions = allQuestions;
 
@@ -123,6 +403,7 @@ export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
       const shuffled = filteredQuestions.sort(() => Math.random() - 0.5);
       const limited = shuffled.slice(0, req.limit || 10);
 
+      console.log('Returning questions:', limited.length);
       return { questions: limited };
     } catch (error) {
       console.error('Error fetching questions:', error);
@@ -137,6 +418,7 @@ export const seedQuestions = api<void, { message: string }>(
   async () => {
     try {
       const questions = getSampleQuestions();
+      console.log('Seed questions available:', questions.length);
       return { message: `${questions.length} sample questions available` };
     } catch (error) {
       console.error('Error seeding questions:', error);

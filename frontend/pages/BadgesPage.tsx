@@ -4,37 +4,82 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
 import type { Badge as BadgeType, UserBadge, BadgeRarity } from '~backend/badges/badges';
-import { Trophy, Crown, Star, Award, Lock, Check } from 'lucide-react';
+import { Trophy, Crown, Star, Award, Lock, Check, Loader2 } from 'lucide-react';
 
 export function BadgesPage() {
   const { user, getAuthenticatedBackend } = useAuth();
+  const { toast } = useToast();
   const [allBadges, setAllBadges] = useState<BadgeType[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadge[]>([]);
   const [filteredBadges, setFilteredBadges] = useState<BadgeType[]>([]);
   const [rarityFilter, setRarityFilter] = useState<BadgeRarity | 'all'>('all');
   const [showPremiumOnly, setShowPremiumOnly] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCheckingBadges, setIsCheckingBadges] = useState(false);
+
+  const loadBadges = async () => {
+    if (!user) return;
+    
+    try {
+      console.log('Loading badges...');
+      const backend = getAuthenticatedBackend();
+      const response = await backend.badges.getBadges({ 
+        rarity: rarityFilter === 'all' ? undefined : rarityFilter,
+        premiumOnly: showPremiumOnly || undefined
+      });
+      console.log('Badges loaded:', response);
+      setAllBadges(response.allBadges);
+      setUserBadges(response.userBadges);
+    } catch (error: any) {
+      console.error('Failed to load badges:', error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to load badges.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const checkForNewBadges = async () => {
+    if (!user) return;
+    
+    setIsCheckingBadges(true);
+    try {
+      console.log('Checking for new badges...');
+      const backend = getAuthenticatedBackend();
+      const response = await backend.badges.checkForNewBadges();
+      console.log('Badge check result:', response);
+      
+      if (response.unlockedBadges.length > 0) {
+        toast({
+          title: "New Badge Unlocked!",
+          description: `You've unlocked ${response.unlockedBadges.length} new badge${response.unlockedBadges.length > 1 ? 's' : ''}!`,
+        });
+        // Reload badges to show the new ones
+        await loadBadges();
+      } else {
+        toast({
+          title: "No New Badges",
+          description: "Keep playing to unlock more badges!",
+        });
+      }
+    } catch (error: any) {
+      console.error('Failed to check badges:', error);
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to check for new badges.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCheckingBadges(false);
+    }
+  };
 
   useEffect(() => {
-    const loadBadges = async () => {
-      if (!user) return;
-      
-      try {
-        const backend = getAuthenticatedBackend();
-        const response = await backend.badges.getBadges({ 
-          rarity: rarityFilter === 'all' ? undefined : rarityFilter,
-          premiumOnly: showPremiumOnly || undefined
-        });
-        setAllBadges(response.allBadges);
-        setUserBadges(response.userBadges);
-      } catch (error) {
-        console.error('Failed to load badges:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     loadBadges();
   }, [user, getAuthenticatedBackend, rarityFilter, showPremiumOnly]);
 
@@ -102,16 +147,9 @@ export function BadgesPage() {
   if (isLoading) {
     return (
       <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="animate-pulse bg-slate-800 border-slate-700">
-              <CardContent className="p-6">
-                <div className="h-4 bg-slate-600 rounded mb-4"></div>
-                <div className="h-3 bg-slate-600 rounded mb-2"></div>
-                <div className="h-3 bg-slate-600 rounded"></div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
+          <p className="text-slate-400">Loading badges...</p>
         </div>
       </div>
     );
@@ -125,10 +163,28 @@ export function BadgesPage() {
         <p className="text-slate-400">
           Unlock badges by completing challenges and achieving milestones
         </p>
-        <div className="flex justify-center">
+        <div className="flex justify-center items-center space-x-4">
           <Badge variant="secondary" className="text-lg px-4 py-2 bg-slate-700 text-slate-200">
             {unlockedCount} / {totalAccessibleBadges} Unlocked
           </Badge>
+          <Button 
+            onClick={checkForNewBadges}
+            disabled={isCheckingBadges}
+            size="sm"
+            className="bg-sky-600 hover:bg-sky-500 text-white"
+          >
+            {isCheckingBadges ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Checking...
+              </>
+            ) : (
+              <>
+                <Trophy className="mr-2 h-4 w-4" />
+                Check for New Badges
+              </>
+            )}
+          </Button>
         </div>
       </div>
 
