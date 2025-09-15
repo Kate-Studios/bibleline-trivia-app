@@ -40,7 +40,7 @@ export interface AuthData {
 
 // Auth parameters interface using Header type
 interface AuthParams {
-  authorization?: Header<string>;
+  authorization?: Header<"Authorization">;
 }
 
 // The auth handler is responsible for authenticating requests.
@@ -54,7 +54,10 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
   let claims;
   try {
     // Verify the token with Clerk
-    claims = await verifyToken(token, { secretKey: clerkSecretKey() });
+    claims = await verifyToken(token, { 
+      secretKey: clerkSecretKey(),
+      authorizedParties: ["https://*.lp.dev", "http://localhost:3000", "http://127.0.0.1:3000"]
+    });
   } catch (err: any) {
     throw APIError.unauthenticated("invalid token", { message: err.message });
   }

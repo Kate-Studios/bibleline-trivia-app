@@ -65,18 +65,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       if (!isSignedIn || !isClerkLoaded) return null;
       try {
+        console.log("Fetching user profile from backend...");
         return await authedBackend.auth.getProfile();
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to fetch profile:", error);
-        return null;
+        // If it's an authentication error, don't retry
+        if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
+          console.log("Authentication error, returning null");
+          return null;
+        }
+        throw error;
       }
     },
-    enabled: !!isSignedIn && isClerkLoaded,
+    enabled: !!isSignedIn && isClerkLoaded && isUserLoaded,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: (failureCount, error: any) => {
       // Don't retry if it's an auth error
-      if (error?.code === 'unauthenticated') return false;
-      return failureCount < 3;
+      if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
+        return false;
+      }
+      return failureCount < 2; // Reduce retry attempts
     },
   });
 
