@@ -38,10 +38,15 @@ export interface AuthData {
   isPremium: boolean;
 }
 
+// Auth parameters interface using Header type
+interface AuthParams {
+  authorization?: Header<string>;
+}
+
 // The auth handler is responsible for authenticating requests.
 // It's used by Encore's API gateway to protect endpoints.
-export const handler = authHandler<{ authorization: Header<"Authorization"> }, AuthData>(async ({ authorization }) => {
-  const token = authorization?.replace("Bearer ", "");
+export const handler = authHandler<AuthParams, AuthData>(async (params) => {
+  const token = params.authorization?.replace("Bearer ", "");
   if (!token) {
     throw APIError.unauthenticated("missing token");
   }
