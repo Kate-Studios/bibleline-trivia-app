@@ -1,13 +1,13 @@
 # BibleLine Trivia App
 
-**BibleLine** is a mobile-friendly, KJV-only Bible trivia game designed to help users engage with Scripture daily. With game modes, XP, badges, and chat features, BibleLine makes studying the Bible fun, interactive, and community-driven.
+**BibleLine** is a mobile-friendly, Bible trivia game designed to help users engage with Scripture daily. With game modes, XP, badges, and chat features, BibleLine makes studying the Bible fun, interactive, and community-driven.
 
 ## ✨ Features
 
 - 🎮 **Game Modes**: Multiple Choice, True/False, Fill-in-the-Blank, and Timed Challenges.
 - 💬 **Chat**: Real-time 1:1 and group messaging.
-- 🏅 **Badges & Achievements**: 22 badges to unlock, including premium-exclusive ones.
-- 📖 **Trivia Database**: Over 200 hand-curated KJV-only Bible questions.
+- 🏅 **Badges & Achievements**: 20 badges to unlock, including 10 premium-exclusive ones.
+- 📖 **Trivia Database**: Over 180 hand-curated Bible questions.
 - 🔐 **Authentication**: Secure sign-up and login powered by [Clerk](https://clerk.com).
 - 💎 **Premium Tier**: Access to exclusive group chats and rare badges.
 - 📱 **Progressive Web App (PWA)** ready.
