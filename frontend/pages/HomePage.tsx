@@ -3,11 +3,21 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/AuthContext';
-import { QuestionMigration } from '../components/QuestionMigration';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 
 export function HomePage() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
+          <p className="text-slate-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12">
@@ -44,17 +54,6 @@ export function HomePage() {
           </div>
         )}
       </div>
-
-      {/* Question Migration Component - Show only in development */}
-      {import.meta.env.DEV && (
-        <div className="space-y-4">
-          <div className="text-center">
-            <h2 className="text-xl font-semibold text-slate-200 mb-2">Development Tools</h2>
-            <p className="text-sm text-slate-400">This section is only visible in development mode</p>
-          </div>
-          <QuestionMigration />
-        </div>
-      )}
 
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

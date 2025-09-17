@@ -4,11 +4,13 @@ import { Progress } from '@/components/ui/progress';
 import { useGameSession } from '../hooks/useGameSession';
 import { GameSetup } from '../components/game/GameSetup';
 import { QuestionCard } from '../components/game/QuestionCard';
+import { useAuth } from '../contexts/AuthContext';
 
 type GameState = 'setup' | 'playing';
 
 export function GamePage() {
   const navigate = useNavigate();
+  const { isSignedIn } = useAuth();
   const [gameState, setGameState] = useState<GameState>('setup');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -21,11 +23,20 @@ export function GamePage() {
     progress
   } = useGameSession();
 
+  // Redirect if not signed in
+  React.useEffect(() => {
+    if (!isSignedIn) {
+      navigate('/sign-in');
+    }
+  }, [isSignedIn, navigate]);
+
   const handleStartGame = async (options: any) => {
     try {
+      console.log('Starting game with options:', options);
       await startGame(options);
       setGameState('playing');
     } catch (error) {
+      console.error('Failed to start game:', error);
       // Error handling is done in the hook
     }
   };
@@ -35,6 +46,7 @@ export function GamePage() {
 
     setIsSubmitting(true);
     try {
+      console.log('Submitting answer:', answer);
       const response = await submitAnswer(currentQuestion.id, answer);
 
       // Move to next question or finish game
@@ -52,11 +64,20 @@ export function GamePage() {
         nextQuestion();
       }
     } catch (error) {
+      console.error('Failed to submit answer:', error);
       // Error handling is done in the hook
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (!isSignedIn) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-slate-400">Please sign in to play games.</p>
+      </div>
+    );
+  }
 
   if (gameState === 'setup') {
     return <GameSetup onStartGame={handleStartGame} isLoading={session.isLoading} />;
@@ -83,5 +104,9 @@ export function GamePage() {
     );
   }
 
-  return null;
+  return (
+    <div className="text-center py-12">
+      <p className="text-slate-400">Loading game...</p>
+    </div>
+  );
 }

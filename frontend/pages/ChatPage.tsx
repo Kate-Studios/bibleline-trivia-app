@@ -9,7 +9,7 @@ import { MessageSquare, Users, Send, Plus, Crown, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 export function ChatPage() {
-  const { user, getAuthenticatedBackend } = useAuth();
+  const { user, getAuthenticatedBackend, isSignedIn } = useAuth();
   const { toast } = useToast();
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -30,7 +30,12 @@ export function ChatPage() {
   }, [messages]);
 
   const loadChats = async () => {
-    if (!user) return;
+    if (!user || !isSignedIn) {
+      console.log('User not signed in, cannot load chats');
+      setIsLoading(false);
+      return;
+    }
+    
     const backend = getAuthenticatedBackend();
     try {
       console.log('Loading chats...');
@@ -50,11 +55,13 @@ export function ChatPage() {
   };
 
   useEffect(() => {
-    loadChats();
-  }, [user, getAuthenticatedBackend]);
+    if (isSignedIn) {
+      loadChats();
+    }
+  }, [user, isSignedIn]);
 
   useEffect(() => {
-    if (!selectedChat) {
+    if (!selectedChat || !isSignedIn) {
       // Clean up existing stream
       if (streamRef.current && typeof streamRef.current.close === 'function') {
         streamRef.current.close();
@@ -121,10 +128,10 @@ export function ChatPage() {
         streamRef.current = null;
       }
     };
-  }, [selectedChat, getAuthenticatedBackend, toast]);
+  }, [selectedChat, isSignedIn, getAuthenticatedBackend, toast]);
 
   const sendMessage = async () => {
-    if (!selectedChat || !newMessage.trim() || isSending) return;
+    if (!selectedChat || !newMessage.trim() || isSending || !isSignedIn) return;
     const backend = getAuthenticatedBackend();
 
     setIsSending(true);
@@ -157,6 +164,18 @@ export function ChatPage() {
       return otherParticipant?.username || "Unknown User";
     }
   };
+
+  if (!isSignedIn) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center py-12">
+          <MessageSquare className="h-16 w-16 text-slate-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2 text-slate-200">Please sign in</h2>
+          <p className="text-slate-400">You need to be signed in to access chat.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

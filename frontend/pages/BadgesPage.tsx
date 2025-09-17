@@ -9,7 +9,7 @@ import type { Badge as BadgeType, UserBadge, BadgeRarity } from '~backend/badges
 import { Trophy, Crown, Star, Award, Lock, Check, Loader2 } from 'lucide-react';
 
 export function BadgesPage() {
-  const { user, getAuthenticatedBackend } = useAuth();
+  const { user, getAuthenticatedBackend, isSignedIn } = useAuth();
   const { toast } = useToast();
   const [allBadges, setAllBadges] = useState<BadgeType[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadge[]>([]);
@@ -20,7 +20,11 @@ export function BadgesPage() {
   const [isCheckingBadges, setIsCheckingBadges] = useState(false);
 
   const loadBadges = async () => {
-    if (!user) return;
+    if (!user || !isSignedIn) {
+      console.log('User not signed in, cannot load badges');
+      setIsLoading(false);
+      return;
+    }
     
     try {
       console.log('Loading badges...');
@@ -45,7 +49,7 @@ export function BadgesPage() {
   };
 
   const checkForNewBadges = async () => {
-    if (!user) return;
+    if (!user || !isSignedIn) return;
     
     setIsCheckingBadges(true);
     try {
@@ -80,8 +84,10 @@ export function BadgesPage() {
   };
 
   useEffect(() => {
-    loadBadges();
-  }, [user, getAuthenticatedBackend, rarityFilter, showPremiumOnly]);
+    if (isSignedIn) {
+      loadBadges();
+    }
+  }, [user, isSignedIn, rarityFilter, showPremiumOnly]);
 
   useEffect(() => {
     let filtered = allBadges;
@@ -141,8 +147,17 @@ export function BadgesPage() {
     return true;
   };
 
-  const unlockedCount = userBadges.length;
-  const totalAccessibleBadges = allBadges.filter(badge => canAccessBadge(badge)).length;
+  if (!isSignedIn) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center py-12">
+          <Trophy className="h-16 w-16 text-slate-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold mb-2 text-slate-200">Please sign in</h2>
+          <p className="text-slate-400">You need to be signed in to view your badges.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -154,6 +169,9 @@ export function BadgesPage() {
       </div>
     );
   }
+
+  const unlockedCount = userBadges.length;
+  const totalAccessibleBadges = allBadges.filter(badge => canAccessBadge(badge)).length;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">

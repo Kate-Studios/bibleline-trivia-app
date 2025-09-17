@@ -1,7 +1,12 @@
 import { api } from "encore.dev/api";
+import { SQLDatabase } from "encore.dev/storage/sqldb";
 import type { QuestionType, QuestionCategory, QuestionDifficulty, Question } from "../shared/questionTypes";
 
 export type { QuestionType, QuestionCategory, QuestionDifficulty, Question };
+
+const db = new SQLDatabase("trivia", {
+  migrations: "./migrations",
+});
 
 export interface GetQuestionsRequest {
   type?: QuestionType;
@@ -367,10 +372,46 @@ export const getQuestionById = api<GetQuestionByIdRequest, { question: Question 
   async ({ id }) => {
     try {
       console.log('Getting question by ID:', id);
-      // For now, use sample questions as fallback
+      
+      // First try to get from database
+      const questionRow = await db.queryRow<{
+        id: string;
+        type: string;
+        prompt: string;
+        verse_ref: string;
+        options: string | null;
+        correct_answer: string;
+        correct_index: number | null;
+        category: string;
+        difficulty: string;
+        xp: number;
+        explanation: string;
+        time_limit: number | null;
+      }>`SELECT * FROM questions WHERE id = ${id}`;
+
+      if (questionRow) {
+        const question: Question = {
+          id: questionRow.id,
+          type: questionRow.type as QuestionType,
+          prompt: questionRow.prompt,
+          verseRef: questionRow.verse_ref,
+          options: questionRow.options ? JSON.parse(questionRow.options) : undefined,
+          correctAnswer: questionRow.correct_answer,
+          correctIndex: questionRow.correct_index || undefined,
+          category: questionRow.category as QuestionCategory,
+          difficulty: questionRow.difficulty as QuestionDifficulty,
+          xp: questionRow.xp,
+          explanation: questionRow.explanation,
+          timeLimit: questionRow.time_limit || undefined,
+        };
+        console.log('Question found in database:', question);
+        return { question };
+      }
+
+      // Fall back to sample questions if not in database
       const questions = getSampleQuestions();
       const question = questions.find(q => q.id === id);
-      console.log('Question found:', question ? 'yes' : 'no');
+      console.log('Question found in samples:', question ? 'yes' : 'no');
       return { question: question || null };
     } catch (error) {
       console.error('Error fetching question by ID:', error);
@@ -385,6 +426,74 @@ export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
   async (req) => {
     try {
       console.log('Getting questions with filters:', req);
+      
+      // First try to get from database
+      let query = 'SELECT * FROM questions WHERE 1=1';
+      const params: any[] = [];
+      let paramIndex = 1;
+
+      if (req.type) {
+        query += ` AND type = $${paramIndex}`;
+        params.push(req.type);
+        paramIndex++;
+      }
+      if (req.difficulty) {
+        query += ` AND difficulty = $${paramIndex}`;
+        params.push(req.difficulty);
+        paramIndex++;
+      }
+      if (req.category) {
+        query += ` AND category = $${paramIndex}`;
+        params.push(req.category);
+        paramIndex++;
+      }
+
+      // Add random ordering and limit
+      const limit = req.limit || 10;
+      query += ` ORDER BY RANDOM() LIMIT $${paramIndex}`;
+      params.push(limit);
+
+      console.log('Database query:', query, params);
+
+      const questionRows = await db.rawQueryAll<{
+        id: string;
+        type: string;
+        prompt: string;
+        verse_ref: string;
+        options: string | null;
+        correct_answer: string;
+        correct_index: number | null;
+        category: string;
+        difficulty: string;
+        xp: number;
+        explanation: string;
+        time_limit: number | null;
+      }>(query, ...params);
+
+      console.log('Questions from database:', questionRows.length);
+
+      if (questionRows.length > 0) {
+        const questions: Question[] = questionRows.map(row => ({
+          id: row.id,
+          type: row.type as QuestionType,
+          prompt: row.prompt,
+          verseRef: row.verse_ref,
+          options: row.options ? JSON.parse(row.options) : undefined,
+          correctAnswer: row.correct_answer,
+          correctIndex: row.correct_index || undefined,
+          category: row.category as QuestionCategory,
+          difficulty: row.difficulty as QuestionDifficulty,
+          xp: row.xp,
+          explanation: row.explanation,
+          timeLimit: row.time_limit || undefined,
+        }));
+
+        console.log('Returning questions from database:', questions.length);
+        return { questions };
+      }
+
+      // Fall back to sample questions if database is empty
+      console.log('No questions in database, using sample questions');
       const allQuestions = getSampleQuestions();
       let filteredQuestions = allQuestions;
 
@@ -403,7 +512,7 @@ export const getQuestions = api<GetQuestionsRequest, GetQuestionsResponse>(
       const shuffled = filteredQuestions.sort(() => Math.random() - 0.5);
       const limited = shuffled.slice(0, req.limit || 10);
 
-      console.log('Returning questions:', limited.length);
+      console.log('Returning sample questions:', limited.length);
       return { questions: limited };
     } catch (error) {
       console.error('Error fetching questions:', error);
@@ -417,12 +526,47 @@ export const seedQuestions = api<void, { message: string }>(
   { expose: true, method: "POST", path: "/trivia/seed" },
   async () => {
     try {
+      console.log('Seeding questions...');
+
+      // Check if questions already exist
+      const existingCount = await db.queryRow<{ count: string }>`
+        SELECT COUNT(*) as count FROM questions
+      `;
+
+      if (existingCount?.count && parseInt(existingCount.count) > 0) {
+        console.log('Questions already seeded, count:', existingCount.count);
+        return { message: `Database already has ${existingCount.count} questions` };
+      }
+
       const questions = getSampleQuestions();
-      console.log('Seed questions available:', questions.length);
-      return { message: `${questions.length} sample questions available` };
+      console.log('Seeding', questions.length, 'questions...');
+
+      // Insert questions
+      for (const question of questions) {
+        await db.exec`
+          INSERT INTO questions (id, type, prompt, verse_ref, options, correct_answer, correct_index, category, difficulty, xp, explanation, time_limit)
+          VALUES (
+            ${question.id}, 
+            ${question.type}, 
+            ${question.prompt}, 
+            ${question.verseRef}, 
+            ${question.options ? JSON.stringify(question.options) : null}, 
+            ${question.correctAnswer}, 
+            ${question.correctIndex || null}, 
+            ${question.category}, 
+            ${question.difficulty}, 
+            ${question.xp}, 
+            ${question.explanation}, 
+            ${question.timeLimit || null}
+          )
+        `;
+      }
+
+      console.log('Questions seeded successfully, count:', questions.length);
+      return { message: `Seeded ${questions.length} questions` };
     } catch (error) {
       console.error('Error seeding questions:', error);
-      return { message: `Error: ${error.message}` };
+      return { message: `Error: ${(error as Error).message}` };
     }
   }
 );

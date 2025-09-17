@@ -13,7 +13,7 @@ interface GameSessionState {
 }
 
 export function useGameSession() {
-  const { getAuthenticatedBackend } = useAuth();
+  const { getAuthenticatedBackend, isSignedIn } = useAuth();
   const { toast } = useToast();
 
   const [gameState, setGameState] = useState<GameSessionState>({
@@ -30,11 +30,22 @@ export function useGameSession() {
     difficulty?: QuestionDifficulty | 'all';
     questionCount: number;
   }) => {
+    console.log('Starting game with options:', options);
+    
+    if (!isSignedIn) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to start a game.",
+        variant: "destructive",
+      });
+      throw new Error('Not authenticated');
+    }
+
     setGameState(prev => ({ ...prev, isLoading: true }));
     const backend = getAuthenticatedBackend();
     
     try {
-      console.log('Starting game with options:', options);
+      console.log('Calling backend to start game...');
       
       // Start game session with backend
       const response = await backend.game.startGame({
@@ -65,9 +76,18 @@ export function useGameSession() {
       setGameState(prev => ({ ...prev, isLoading: false }));
       throw error;
     }
-  }, [getAuthenticatedBackend, toast]);
+  }, [getAuthenticatedBackend, toast, isSignedIn]);
 
   const submitAnswer = useCallback(async (questionId: string, answer: string) => {
+    if (!isSignedIn) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to submit answers.",
+        variant: "destructive",
+      });
+      throw new Error('Not authenticated');
+    }
+
     const backend = getAuthenticatedBackend();
     try {
       console.log('Submitting answer:', { questionId, answer, sessionId: gameState.sessionId });
@@ -104,7 +124,7 @@ export function useGameSession() {
       });
       throw error;
     }
-  }, [getAuthenticatedBackend, gameState.sessionId, toast]);
+  }, [getAuthenticatedBackend, gameState.sessionId, toast, isSignedIn]);
 
   const nextQuestion = useCallback(() => {
     setGameState(prev => ({

@@ -27,12 +27,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   const authedBackend = useMemo(() => {
+    if (!isSignedIn) {
+      console.log('User not signed in, returning unauthenticated backend');
+      return backend;
+    }
+
     return backend.with({
       auth: async () => {
         try {
-          if (!isSignedIn) return null;
+          console.log('Getting auth token...');
           const token = await getToken();
-          if (!token) return null;
+          if (!token) {
+            console.log('No token available');
+            return null;
+          }
+          console.log('Token obtained successfully');
           return { authorization: `Bearer ${token}` };
         } catch (error) {
           console.error('Failed to get auth token:', error);
@@ -47,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isSignedIn && clerkUser && isClerkLoaded && isUserLoaded) {
       const sync = async () => {
         try {
-          console.log("Syncing user with backend...");
+          console.log("Syncing user with backend...", clerkUser.id);
           await authedBackend.auth.syncUser();
           // Invalidate profile query to refetch
           await queryClient.invalidateQueries({ queryKey: ['userProfile'] });
@@ -58,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       
       // Small delay to ensure Clerk is fully ready
-      const timer = setTimeout(sync, 100);
+      const timer = setTimeout(sync, 500);
       return () => clearTimeout(timer);
     }
   }, [isSignedIn, clerkUser?.id, authedBackend, queryClient, isClerkLoaded, isUserLoaded]);
@@ -67,10 +76,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: user, isLoading: isProfileLoading, refetch } = useQuery<UserProfile | null>({
     queryKey: ['userProfile'],
     queryFn: async () => {
-      if (!isSignedIn || !isClerkLoaded || !isUserLoaded) return null;
+      if (!isSignedIn || !isClerkLoaded || !isUserLoaded) {
+        console.log('Not ready to fetch profile');
+        return null;
+      }
       try {
         console.log("Fetching user profile from backend...");
-        return await authedBackend.auth.getProfile();
+        const profile = await authedBackend.auth.getProfile();
+        console.log("Profile fetched successfully:", profile);
+        return profile;
       } catch (error: any) {
         console.error("Failed to fetch profile:", error);
         // If it's an authentication error, don't retry
@@ -93,10 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const getAuthenticatedBackend = useCallback(() => {
+    console.log('Getting authenticated backend, isSignedIn:', isSignedIn);
     return authedBackend;
-  }, [authedBackend]);
+  }, [authedBackend, isSignedIn]);
 
   const refreshUser = useCallback(async () => {
+    console.log('Refreshing user data...');
     return refetch();
   }, [refetch]);
 
@@ -107,6 +123,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getAuthenticatedBackend,
     refreshUser,
   };
+
+  console.log('AuthContext state:', {
+    isSignedIn: !!isSignedIn,
+    isClerkLoaded,
+    isUserLoaded,
+    isProfileLoading,
+    hasUser: !!user,
+    isLoading: value.isLoading
+  });
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
