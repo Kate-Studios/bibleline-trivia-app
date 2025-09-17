@@ -307,15 +307,7 @@ export const checkForNewBadges = api<void, CheckForNewBadgesResponse>(
 
 function getSampleBadges(): Badge[] {
   return [
-    // Common Badges (11)
-    {
-      id: "badge-welcome-aboard",
-      name: "Welcome Aboard",
-      description: "You've officially joined the BibleLine community.",
-      rarity: "common",
-      unlockCondition: "Create an account",
-      isPremiumExclusive: false
-    },
+    // Common Badges (8)
     {
       id: "badge-first-steps",
       name: "First Steps",
@@ -323,22 +315,6 @@ function getSampleBadges(): Badge[] {
       rarity: "common",
       unlockCondition: "Answer 1 question",
       isPremiumExclusive: false
-    },
-    {
-     id: "badge-verse-voyager",
-     name: "Verse Voyager",
-     description: "Complete your first quiz in any game mode",
-     rarity: "common",
-     unlockCondition: "Complete one full quiz",
-     isPremiumExclusive: false
-    },
-    {
-     id: "badge-hidden-gem",
-     name: "Hidden Gem",
-     description: "Find and answer a lesser-known Bible verse correctly",
-     rarity: "common",
-     unlockCondition: "Answer a question from Obadiah, Philemon, or Jude",
-     isPremiumExclusive: false
     },
     {
       id: "badge-getting-started",
@@ -396,7 +372,7 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "Complete 10 fill-in-blank",
       isPremiumExclusive: false
     },
-    // Uncommon Badges (8)
+    // Uncommon Badges (6)
     {
       id: "badge-scripture-scholar",
       name: "Scripture Scholar",
@@ -414,14 +390,6 @@ function getSampleBadges(): Badge[] {
       isPremiumExclusive: false
     },
     {
-     id: "badge-salvation-student",
-     name: "Saved by Grace",
-     description: "Answer 15 questions about salvation",
-     rarity: "uncommon",
-     unlockCondition: "15 salvation category questions",
-     isPremiumExclusive: false
-    }
-    {
       id: "badge-people-of-faith",
       name: "People of Faith",
       description: "Answer 25 questions about biblical people",
@@ -429,14 +397,6 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "25 people category questions",
       isPremiumExclusive: false
     },
-    {
-     id: "badge-history-hunter",
-     name: "Chronicles Explorer",
-     description: "Answer 25 questions about biblical history",
-     rarity: "uncommon",
-     unlockCondition: "25 history category questions",
-     isPremiumExclusive: false
-    }
     {
       id: "badge-miracle-worker",
       name: "Miracle Worker",
@@ -461,7 +421,7 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "15 correct intermediate answers",
       isPremiumExclusive: false
     },
-    // Rare Badges (5)
+    // Rare Badges (4)
     {
       id: "badge-bible-master",
       name: "Bible Master",
@@ -486,14 +446,6 @@ function getSampleBadges(): Badge[] {
       unlockCondition: "30 wisdom category questions",
       isPremiumExclusive: false
     },
-    {
-      id: "badge-prophecy-reader",
-      name: "Prophetic Thinker",
-      description: "Answer 20 prophecy-related questions",
-      rarity: "rare",
-      unlockCondition: "20 prophecy category questions",
-      isPremiumExclusive: false
-    }
     {
       id: "badge-advanced-scholar",
       name: "Advanced Scholar",
