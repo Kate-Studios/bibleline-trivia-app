@@ -39,13 +39,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const token = await getToken();
           if (!token) {
             console.log('No token available');
-            return null;
+            return undefined;
           }
           console.log('Token obtained successfully');
           return { authorization: `Bearer ${token}` };
         } catch (error) {
           console.error('Failed to get auth token:', error);
-          return null;
+          return undefined;
         }
       },
     });

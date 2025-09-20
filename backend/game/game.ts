@@ -1,6 +1,6 @@
 import { api, APIError } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { getAuthData } from "encore.dev/auth";
+import { getAuthData } from "~encore/auth";
 import { auth, trivia } from "~encore/clients";
 import type { Question, QuestionType, QuestionDifficulty } from "../shared/questionTypes";
 import { getStatsForUser } from "./stats.js";
@@ -110,7 +110,7 @@ export const startGame = api<StartGameRequest, StartGameResponse>(
       if (error.code) {
         throw error; // Re-throw APIError
       }
-      throw APIError.internal("Failed to start game", { originalError: error.message });
+      throw APIError.internal("Failed to start game", new Error(error.message));
     }
   }
 );
@@ -200,7 +200,7 @@ export const submitAnswer = api<SubmitAnswerRequest, SubmitAnswerResponse>(
       if (error.code) {
         throw error; // Re-throw APIError
       }
-      throw APIError.internal("Failed to submit answer", { originalError: error.message });
+      throw APIError.internal("Failed to submit answer", new Error(error.message));
     }
   }
 );
@@ -241,7 +241,7 @@ export const getGameStats = api<void, GetGameStatsResponse>(
       if (error.code) {
         throw error; // Re-throw APIError
       }
-      throw APIError.internal("Failed to get game stats", { originalError: error.message });
+      throw APIError.internal("Failed to get game stats", new Error(error.message));
     }
   }
 );
@@ -280,7 +280,7 @@ export const getGameHistory = api<{ limit?: number }, { games: GameSession[] }>(
       if (error.code) {
         throw error; // Re-throw APIError
       }
-      throw APIError.internal("Failed to get game history", { originalError: error.message });
+      throw APIError.internal("Failed to get game history", new Error(error.message));
     }
   }
 );

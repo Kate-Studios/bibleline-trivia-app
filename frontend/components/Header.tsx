@@ -48,7 +48,7 @@ export function Header() {
           <SignedIn>
             <div className="flex items-center space-x-2">
               {user?.isPremium && (
-                <Crown className="h-4 w-4 text-yellow-400" title="Premium Member" />
+                <Crown className="h-4 w-4 text-yellow-400" />
               )}
               <Zap className="h-4 w-4 text-yellow-400" />
               <span className="text-sm font-medium text-slate-300">{user?.xp ?? 0} XP</span>

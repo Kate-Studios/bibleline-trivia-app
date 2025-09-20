@@ -1,6 +1,7 @@
 import { api, APIError, Header, Gateway } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { authHandler, getAuthData } from "encore.dev/auth";
+import { authHandler } from "encore.dev/auth";
+import { getAuthData } from "~encore/auth";
 import { secret } from "encore.dev/config";
 import { createClerkClient, verifyToken } from "@clerk/backend";
 
@@ -60,7 +61,7 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
     });
   } catch (err: any) {
     console.error('Clerk token verification failed:', err);
-    throw APIError.unauthenticated("invalid token", { message: err.message });
+    throw APIError.unauthenticated("invalid token", new Error(err.message));
   }
 
   if (!claims.sub) {
@@ -73,8 +74,8 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
   `;
 
   // If user doesn't exist in our DB yet, use fallback values
-  const username = user?.username || claims.username || (claims.email as string)?.split('@')[0] || 'Anonymous';
-  const isPremium = user?.is_premium || false;
+  const username: string = user?.username || (typeof claims.username === 'string' ? claims.username : null) || (claims.email as string)?.split('@')[0] || 'Anonymous';
+  const isPremium: boolean = user?.is_premium || false;
 
   return {
     userID: claims.sub,
@@ -127,7 +128,7 @@ export const syncUser = api<void, { user: User }>(
       if (error.code) {
         throw error; // Re-throw APIError
       }
-      throw APIError.internal("failed to sync user", { originalError: error.message });
+      throw APIError.internal("failed to sync user", new Error(error.message));
     }
   }
 );

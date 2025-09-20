@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { getAuthData } from "encore.dev/auth";
+import { getAuthData } from "~encore/auth";
 import { auth, game } from "~encore/clients";
 
 const db = new SQLDatabase("badges", {
@@ -55,7 +55,7 @@ export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
       const params: any[] = [];
       let paramIndex = 1;
 
-      if (req.rarity && req.rarity !== 'all') {
+      if (req.rarity) {
         badgesQuery += ` AND rarity = $${paramIndex}`;
         params.push(req.rarity);
         paramIndex++;
