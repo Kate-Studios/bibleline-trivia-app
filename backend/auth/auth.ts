@@ -56,7 +56,7 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
     // Verify the token with Clerk
     claims = await verifyToken(token, { 
       secretKey: clerkSecretKey(),
-      authorizedParties: ["https://*.lp.dev", "http://localhost:3000", "http://127.0.0.1:3000"]
+      authorizedParties: ["https://*.lp.dev", "http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173"]
     });
   } catch (err: any) {
     console.error('Clerk token verification failed:', err);
