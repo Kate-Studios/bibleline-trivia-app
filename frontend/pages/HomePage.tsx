@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/AuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
+import { RecommendationsCard } from '../components/RecommendationsCard';
+import { CompoundValueCard } from '../components/CompoundValueCard';
 
 export function HomePage() {
   const { isSignedIn, isLoading } = useAuth();
@@ -54,6 +56,14 @@ export function HomePage() {
           </div>
         )}
       </div>
+
+      {/* PCSM Dashboard for signed-in users */}
+      {isSignedIn && (
+        <div className="grid md:grid-cols-2 gap-6">
+          <CompoundValueCard />
+          <RecommendationsCard />
+        </div>
+      )}
 
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

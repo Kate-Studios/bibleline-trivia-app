@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import type { Question } from '~backend/trivia/questions';
 import { Clock } from 'lucide-react';
+import { usePCMS } from '../../contexts/PCMSContext';
 
 interface QuestionCardProps {
   question: Question;
@@ -16,6 +17,7 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
   const [userAnswer, setUserAnswer] = useState('');
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const { trackActivity } = usePCMS();
 
   // Initialize timer for timed challenges
   useEffect(() => {
@@ -40,7 +42,7 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
     }
   }, [timeLeft, question.type]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (isSubmitting) return;
 
     let answer = userAnswer;
@@ -54,13 +56,20 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
       return;
     }
 
+    // Track activity before submitting
+    await trackActivity('question_answered', `${question.id}`);
+
     onSubmitAnswer(answer.trim());
   };
 
-  const handleOptionClick = (index: number) => {
+  const handleOptionClick = async (index: number) => {
     if (question.type === 'timed_challenge') {
       setSelectedOptionIndex(index);
       const answer = question.options?.[index] || '';
+      
+      // Track activity for timed challenges
+      await trackActivity('question_answered', `${question.id}`);
+      
       onSubmitAnswer(answer);
     } else {
       setSelectedOptionIndex(index);

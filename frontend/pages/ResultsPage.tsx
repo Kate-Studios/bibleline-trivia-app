@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '../contexts/AuthContext';
+import { usePCMS } from '../contexts/PCMSContext';
 import { Trophy, Star, Zap, RotateCcw, Home } from 'lucide-react';
 
 interface ResultsState {
@@ -18,13 +19,37 @@ export function ResultsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+  const { trackActivity, logAnalytics, refreshCompoundValue, refreshRecommendations } = usePCMS();
   
   const state = location.state as ResultsState;
 
   useEffect(() => {
     // Refresh user data to update XP display in the header
     refreshUser();
-  }, [refreshUser]);
+    
+    // Refresh PCSM data after game completion
+    refreshCompoundValue();
+    refreshRecommendations();
+    
+    // Track results page visit
+    if (state) {
+      trackActivity('results_viewed', `score-${state.score}-${state.totalQuestions}`);
+      
+      // Log detailed results analytics
+      logAnalytics(
+        { event: 'game_results_viewed' },
+        { 
+          score: state.score,
+          totalQuestions: state.totalQuestions,
+          accuracy: state.score / state.totalQuestions,
+          totalXP: state.totalXP,
+          gameType: state.gameType,
+          difficulty: state.difficulty,
+          timestamp: new Date().toISOString()
+        }
+      );
+    }
+  }, [refreshUser, state, trackActivity, logAnalytics, refreshCompoundValue, refreshRecommendations]);
 
   if (!state) {
     return (

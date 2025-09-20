@@ -5,6 +5,7 @@ import { ClerkProvider } from '@clerk/clerk-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { PCMSProvider } from './contexts/PCMSContext';
 import { clerkPublishableKey } from './config';
 
 import { Header } from './components/Header';
@@ -61,9 +62,11 @@ function App() {
     <ClerkProvider publishableKey={clerkPublishableKey}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <Router>
-            <AppRoutes />
-          </Router>
+          <PCMSProvider>
+            <Router>
+              <AppRoutes />
+            </Router>
+          </PCMSProvider>
         </AuthProvider>
       </QueryClientProvider>
     </ClerkProvider>

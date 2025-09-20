@@ -6,6 +6,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PremiumFeaturesCard } from '../components/PremiumFeaturesCard';
+import { CompoundValueCard } from '../components/CompoundValueCard';
 
 export function PremiumPage() {
   const { user, refreshUser, getAuthenticatedBackend } = useAuth();
@@ -76,24 +78,29 @@ export function PremiumPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          {premiumFeatures.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <Card key={index} className="bg-slate-800 border-slate-700">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2 text-slate-100">
-                    <Icon className="h-5 w-5 text-yellow-400" />
-                    <span>{feature.title}</span>
-                    <Check className="h-4 w-4 text-green-400" />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-slate-400">{feature.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
+          <CompoundValueCard />
+          <div className="space-y-6">
+            {premiumFeatures.map((feature, index) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={index} className="bg-slate-800 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2 text-slate-100">
+                      <Icon className="h-5 w-5 text-yellow-400" />
+                      <span>{feature.title}</span>
+                      <Check className="h-4 w-4 text-green-400" />
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-slate-400">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
         </div>
+
+        <PremiumFeaturesCard />
 
         <Card className="bg-slate-800 border-slate-700">
           <CardContent className="p-8 text-center space-y-4">
@@ -161,23 +168,30 @@ export function PremiumPage() {
         </CardContent>
       </Card>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {premiumFeatures.map((feature, index) => {
-          const Icon = feature.icon;
-          return (
-            <Card key={index} className="bg-slate-800 border-slate-700">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2 text-slate-100">
-                  <Icon className="h-5 w-5 text-yellow-400" />
-                  <span>{feature.title}</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-slate-400">{feature.description}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
+      <div className="space-y-6">
+        <div className="grid md:grid-cols-3 gap-6">
+          <CompoundValueCard />
+          <div className="md:col-span-2 grid md:grid-cols-2 gap-6">
+            {premiumFeatures.map((feature, index) => {
+              const Icon = feature.icon;
+              return (
+                <Card key={index} className="bg-slate-800 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2 text-slate-100">
+                      <Icon className="h-5 w-5 text-yellow-400" />
+                      <span>{feature.title}</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-slate-400">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+
+        <PremiumFeaturesCard />
       </div>
 
       <Card className="bg-slate-800 border-slate-700">
