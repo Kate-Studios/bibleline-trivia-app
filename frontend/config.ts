@@ -1,7 +1,13 @@
 // Configuration for the frontend application
+
+// Clerk configuration
+export const clerkPublishableKey = process.env.VITE_CLERK_PUBLISHABLE_KEY || '';
+
 export const config = {
   // Clerk configuration (already in use)
-  // Add your Clerk publishable key here if not already configured
+  clerk: {
+    publishableKey: clerkPublishableKey
+  },
   
   // Supabase configuration for PCSM plugin
   supabase: {

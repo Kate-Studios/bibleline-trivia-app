@@ -75,7 +75,7 @@ export function GamePage() {
       // Move to next question or finish game
       if (response.isGameComplete) {
         // Track game completion
-        await trackActivity('game_completed', `score-${response.finalScore}`);
+        await trackActivity('game_completed', `score-${response.finalScore || 0}`);
         
         // Calculate game duration
         const gameDuration = gameStartTime ? 
@@ -85,9 +85,9 @@ export function GamePage() {
         await logAnalytics(
           { event: 'game_completed' },
           { 
-            finalScore: response.finalScore,
+            finalScore: response.finalScore || 0,
             totalQuestions: session.questions.length,
-            accuracy: response.finalScore / session.questions.length,
+            accuracy: (response.finalScore || 0) / session.questions.length,
             totalXP: response.newTotalXP,
             gameDuration,
             timestamp: new Date().toISOString()
@@ -96,7 +96,7 @@ export function GamePage() {
 
         navigate('/results', {
           state: {
-            score: response.finalScore,
+            score: response.finalScore || 0,
             totalQuestions: session.questions.length,
             totalXP: response.newTotalXP,
             gameType: 'mixed', // You might want to track this better
