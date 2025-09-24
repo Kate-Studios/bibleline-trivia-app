@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { ClerkProvider } from '@clerk/clerk-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { setupGlobalErrorHandling } from './utils/errorLogger';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PCMSProvider } from './contexts/PCMSContext';
@@ -18,6 +21,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { BadgesPage } from './pages/BadgesPage';
 import { ChatPage } from './pages/ChatPage';
 import { PremiumPage } from './pages/PremiumPage';
+import { ErrorLogsPage } from './pages/ErrorLogsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,6 +39,11 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  // Set up global error handling
+  useEffect(() => {
+    setupGlobalErrorHandling();
+  }, []);
+
   // Check if Clerk publishable key is available
   if (!clerkPublishableKey) {
     return (
@@ -59,17 +68,19 @@ function App() {
   }
 
   return (
-    <ClerkProvider publishableKey={clerkPublishableKey}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <PCMSProvider>
-            <Router>
-              <AppRoutes />
-            </Router>
-          </PCMSProvider>
-        </AuthProvider>
-      </QueryClientProvider>
-    </ClerkProvider>
+    <ErrorBoundary>
+      <ClerkProvider publishableKey={clerkPublishableKey}>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <PCMSProvider>
+              <Router>
+                <AppRoutes />
+              </Router>
+            </PCMSProvider>
+          </AuthProvider>
+        </QueryClientProvider>
+      </ClerkProvider>
+    </ErrorBoundary>
   );
 }
 
@@ -103,6 +114,7 @@ function AppRoutes() {
           <Route path="/badges" element={isSignedIn ? <BadgesPage /> : <Navigate to="/sign-in" />} />
           <Route path="/chat" element={isSignedIn ? <ChatPage /> : <Navigate to="/sign-in" />} />
           <Route path="/premium" element={isSignedIn ? <PremiumPage /> : <Navigate to="/sign-in" />} />
+          <Route path="/error-logs" element={isSignedIn ? <ErrorLogsPage /> : <Navigate to="/sign-in" />} />
 
           {/* Redirect old auth routes */}
           <Route path="/login" element={<Navigate to="/sign-in" />} />

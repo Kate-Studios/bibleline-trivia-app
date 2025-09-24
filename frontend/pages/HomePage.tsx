@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 import { RecommendationsCard } from '../components/RecommendationsCard';
 import { CompoundValueCard } from '../components/CompoundValueCard';
+import { ErrorDemoButton } from '../components/ErrorDemoButton';
 
 export function HomePage() {
   const { isSignedIn, isLoading } = useAuth();
@@ -23,6 +24,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
+      <ErrorDemoButton />
       {/* Hero Section */}
       <div className="text-center space-y-6">
         <div className="space-y-4">

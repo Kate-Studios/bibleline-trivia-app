@@ -10,6 +10,7 @@ import { useAuth as useClerkAuth, useUser } from '@clerk/clerk-react';
 import backend from '~backend/client';
 import type { UserProfile } from '~backend/auth/auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { logApiError } from '../utils/errorLogger';
 
 interface AuthContextType {
   user: UserProfile | null | undefined;
@@ -61,8 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Invalidate profile query to refetch
           await queryClient.invalidateQueries({ queryKey: ['userProfile'] });
           console.log("User sync complete.");
-        } catch (error) {
+        } catch (error: any) {
           console.error("Failed to sync user:", error);
+          logApiError(error, 'auth.syncUser', { userId: clerkUser.id });
         }
       };
       
@@ -92,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.log("Authentication error, returning null");
           return null;
         }
+        logApiError(error, 'auth.getProfile');
         throw error;
       }
     },

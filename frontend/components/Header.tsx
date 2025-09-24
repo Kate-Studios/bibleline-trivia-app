@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth as useAppAuth } from '../contexts/AuthContext';
 import { SignedIn, SignedOut, UserButton } from '@clerk/clerk-react';
-import { Book, Crown, Zap } from 'lucide-react';
+import { Book, Crown, Zap, Settings } from 'lucide-react';
 
 export function Header() {
   const { user } = useAppAuth();
@@ -32,6 +32,12 @@ export function Header() {
                 <Crown className="h-4 w-4" />
                 <span>Premium</span>
               </Link>
+              {process.env.NODE_ENV === 'development' && (
+                <Link to="/error-logs" className="text-slate-200 hover:text-sky-400 transition-colors flex items-center space-x-1">
+                  <Settings className="h-4 w-4" />
+                  <span>Errors</span>
+                </Link>
+              )}
             </>
           </SignedIn>
         </nav>

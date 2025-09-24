@@ -1,12 +1,19 @@
 // Configuration for the frontend application
 
 // Clerk configuration
-export const clerkPublishableKey = process.env.VITE_CLERK_PUBLISHABLE_KEY || '';
+export const clerkPublishableKey = process.env.VITE_CLERK_PUBLISHABLE_KEY || 'pk_test_bWFueS1jYWxmLTc4LmNsZXJrLmFjY291bnRzLmRldiQ';
 
 export const config = {
   // Clerk configuration (already in use)
   clerk: {
     publishableKey: clerkPublishableKey
+  },
+  
+  // Error logging configuration
+  errorLogging: {
+    enabled: true,
+    logToConsole: true,
+    sendToBackend: true
   },
   
   // Supabase configuration for PCSM plugin

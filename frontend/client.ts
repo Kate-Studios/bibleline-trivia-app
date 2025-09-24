@@ -36,6 +36,7 @@ export class Client {
     public readonly auth: auth.ServiceClient
     public readonly badges: badges.ServiceClient
     public readonly game: game.ServiceClient
+    public readonly logging: logging.ServiceClient
     public readonly trivia: trivia.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
@@ -54,6 +55,7 @@ export class Client {
         this.auth = new auth.ServiceClient(base)
         this.badges = new badges.ServiceClient(base)
         this.game = new game.ServiceClient(base)
+        this.logging = new logging.ServiceClient(base)
         this.trivia = new trivia.ServiceClient(base)
     }
 
@@ -349,6 +351,54 @@ export namespace game {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/game/answer`, {method: "POST", body: JSON.stringify(params)})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_game_game_submitAnswer>
+        }
+    }
+}
+
+/**
+ * Import the endpoint handlers to derive the types for the client.
+ */
+import {
+    getErrors as api_logging_log_error_getErrors,
+    logError as api_logging_log_error_logError,
+    markErrorResolved as api_logging_log_error_markErrorResolved
+} from "~backend/logging/log_error";
+
+export namespace logging {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.getErrors = this.getErrors.bind(this)
+            this.logError = this.logError.bind(this)
+            this.markErrorResolved = this.markErrorResolved.bind(this)
+        }
+
+        public async getErrors(params: RequestType<typeof api_logging_log_error_getErrors>): Promise<void> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                offset:    params.offset === undefined ? undefined : String(params.offset),
+                resolved:  params.resolved === undefined ? undefined : String(params.resolved),
+                severity:  params.severity,
+                "user_id": params["user_id"],
+            })
+
+            await this.baseClient.callTypedAPI(`/errors`, {query, method: "GET", body: undefined})
+        }
+
+        public async logError(params: RequestType<typeof api_logging_log_error_logError>): Promise<ResponseType<typeof api_logging_log_error_logError>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/errors/log`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_logging_log_error_logError>
+        }
+
+        public async markErrorResolved(params: { id: number }): Promise<ResponseType<typeof api_logging_log_error_markErrorResolved>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/errors/${encodeURIComponent(params.id)}/resolve`, {method: "PATCH", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_logging_log_error_markErrorResolved>
         }
     }
 }
