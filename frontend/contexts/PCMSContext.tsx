@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import PCSM, { PCMSCompoundValue, PCMSRecommendation } from '../sdk/pcsm-web';
 import { config } from '../config';
+import { useAuth } from './AuthContext';
 
 interface PCMSContextType {
   pcsm: PCSM | null;
@@ -20,14 +21,16 @@ const PCMSContext = createContext<PCMSContextType | undefined>(undefined);
 
 export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useUser();
+  const { getAuthenticatedBackend, isSignedIn } = useAuth();
   const [pcsm, setPcsm] = useState<PCSM | null>(null);
   const [compoundValue, setCompoundValue] = useState<number>(0);
   const [recommendations, setRecommendations] = useState<PCMSRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.id) {
-      const pcsmInstance = new PCSM('', user.id); // baseUrl no longer needed
+    if (user?.id && isSignedIn) {
+      const authenticatedBackend = getAuthenticatedBackend();
+      const pcsmInstance = new PCSM('', user.id, authenticatedBackend);
       setPcsm(pcsmInstance);
       
       // Initialize data
@@ -36,8 +39,9 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setPcsm(null);
       setCompoundValue(0);
       setRecommendations([]);
+      setIsLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, isSignedIn, getAuthenticatedBackend]);
 
   const initializeData = async (pcsmInstance: PCSM) => {
     try {
