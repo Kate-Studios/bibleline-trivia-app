@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { AlertTriangle, Database, CheckCircle, Play } from 'lucide-react';
 
 export function DebugPanel() {
-  const { getAuthenticatedBackend, isSignedIn } = useAuth();
+  const { user } = useAuth();
   const [isSeeding, setIsSeeding] = useState(false);
   const [seedResult, setSeedResult] = useState<string | null>(null);
   const [testGameResult, setTestGameResult] = useState<string | null>(null);

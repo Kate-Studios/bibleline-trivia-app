@@ -3,13 +3,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import type { Badge as BadgeType, UserBadge, BadgeRarity } from '~backend/badges/badges';
 import { Trophy, Crown, Star, Award, Lock, Check, Loader2 } from 'lucide-react';
 
 export function BadgesPage() {
-  const { user, getAuthenticatedBackend, isSignedIn } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [allBadges, setAllBadges] = useState<BadgeType[]>([]);
   const [userBadges, setUserBadges] = useState<UserBadge[]>([]);
@@ -20,7 +20,7 @@ export function BadgesPage() {
   const [isCheckingBadges, setIsCheckingBadges] = useState(false);
 
   const loadBadges = async () => {
-    if (!user || !isSignedIn) {
+    if (!user) {
       console.log('User not signed in, cannot load badges');
       setIsLoading(false);
       return;

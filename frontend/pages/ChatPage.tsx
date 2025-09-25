@@ -3,14 +3,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import type { Chat, Message } from '~backend/auth/chat';
 import { MessageSquare, Users, Send, Plus, Crown, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { UserSearchModal } from '../components/UserSearchModal';
 
 export function ChatPage() {
-  const { user, getAuthenticatedBackend, isSignedIn } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);

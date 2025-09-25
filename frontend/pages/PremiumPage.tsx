@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PremiumFeaturesCard } from '../components/PremiumFeaturesCard';

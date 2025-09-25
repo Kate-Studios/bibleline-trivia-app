@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
@@ -16,15 +16,14 @@ interface GameStats {
 }
 
 export function ProfilePage() {
-  const { user: appUser, isSignedIn, refreshUser, getAuthenticatedBackend } = useAuth();
+  const { user } = useAuth();
   const { user: clerkUser } = useUser();
-  const backend = getAuthenticatedBackend();
   const [stats, setStats] = useState<GameStats | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
-      if (!appUser || !isSignedIn) return;
+      if (!user) return;
 
       setIsLoadingStats(true);
       try {

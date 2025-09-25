@@ -4,14 +4,14 @@ import { Progress } from '@/components/ui/progress';
 import { useGameSession } from '../hooks/useGameSession';
 import { GameSetup } from '../components/game/GameSetup';
 import { QuestionCard } from '../components/game/QuestionCard';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { usePCMS } from '../contexts/PCMSContext';
 
 type GameState = 'setup' | 'playing';
 
 export function GamePage() {
   const navigate = useNavigate();
-  const { isSignedIn } = useAuth();
+  const { user } = useAuth();
   const { trackActivity, logAnalytics } = usePCMS();
   const [gameState, setGameState] = useState<GameState>('setup');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,10 +28,10 @@ export function GamePage() {
 
   // Redirect if not signed in
   React.useEffect(() => {
-    if (!isSignedIn) {
-      navigate('/sign-in');
+    if (!user) {
+      navigate('/auth/signin');
     }
-  }, [isSignedIn, navigate]);
+  }, [user, navigate]);
 
   const handleStartGame = async (options: any) => {
     try {
@@ -117,7 +117,7 @@ export function GamePage() {
     }
   };
 
-  if (!isSignedIn) {
+  if (!user) {
     return (
       <div className="text-center py-12">
         <p className="text-slate-400">Please sign in to play games.</p>
