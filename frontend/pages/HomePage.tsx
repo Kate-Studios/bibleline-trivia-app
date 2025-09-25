@@ -66,6 +66,9 @@ export function HomePage() {
         </div>
       )}
 
+      {/* Debug: Supabase Connection Test */}
+      <SupabaseTest />
+
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         <Card className="bg-slate-800 border-slate-700">
