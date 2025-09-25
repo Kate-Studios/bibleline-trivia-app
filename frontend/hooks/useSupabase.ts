@@ -10,13 +10,15 @@ export function useUserProfile() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
+    if (!user?.id) {
       setProfile(null);
       setLoading(false);
       return;
     }
 
     async function fetchProfile() {
+      if (!user?.id) return;
+      
       try {
         setLoading(true);
         const { data, error } = await supabase
@@ -276,7 +278,7 @@ export function useGameSession() {
       await supabase
         .from('users')
         .update({
-          xp: supabase.raw(`xp + ${xpGained}`),
+          xp: `xp + ${xpGained}` as any,
           last_played_at: new Date().toISOString()
         })
         .eq('id', user.id);

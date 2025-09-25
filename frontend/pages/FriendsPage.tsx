@@ -5,61 +5,52 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
+import { useFriends } from '../hooks/useSupabase';
 import { useToast } from '@/components/ui/use-toast';
 import { Users, UserPlus, Check, X, Search, Loader2 } from 'lucide-react';
-import type { Friend, PublicUser } from '~backend/auth/auth';
 
 export function FriendsPage() {
-  const { getAuthenticatedBackend, isSignedIn } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
-  const [friends, setFriends] = useState<Friend[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<Friend[]>([]);
-  const [sentRequests, setSentRequests] = useState<Friend[]>([]);
-  const [searchResults, setSearchResults] = useState<PublicUser[]>([]);
+  const {
+    friends,
+    pendingRequests,
+    sentRequests,
+    loading,
+    sendFriendRequest,
+    respondToFriendRequest,
+    searchUsers,
+    refetch
+  } = useFriends();
+  
+  const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [processingRequests, setProcessingRequests] = useState<Set<string>>(new Set());
 
-  const loadFriends = async () => {
-    if (!isSignedIn) return;
-    
-    const backend = getAuthenticatedBackend();
-    try {
-      const response = await backend.auth.getFriends();
-      setFriends(response.friends);
-      setPendingRequests(response.pendingRequests);
-      setSentRequests(response.sentRequests);
-    } catch (error: any) {
-      console.error('Failed to load friends:', error);
-      toast({
-        title: "Error",
-        description: error?.message || "Failed to load friends.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
+  const handleSearch = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
     }
-  };
 
-  const searchUsers = async (query: string) => {
-    if (!isSignedIn) return;
-    
     setIsSearching(true);
-    const backend = getAuthenticatedBackend();
-    
     try {
-      const response = await backend.auth.findUsers({ 
-        query: query || undefined,
-        limit: 20
-      });
-      setSearchResults(response.users);
+      const { users, error } = await searchUsers(query);
+      if (error) {
+        toast({
+          title: "Search Error",
+          description: error,
+          variant: "destructive"
+        });
+      } else {
+        setSearchResults(users);
+      }
     } catch (error: any) {
-      console.error('Failed to search users:', error);
       toast({
-        title: "Error",
-        description: error?.message || "Failed to search users.",
+        title: "Search Error",
+        description: "Failed to search users",
         variant: "destructive"
       });
     } finally {
@@ -67,14 +58,18 @@ export function FriendsPage() {
     }
   };
 
-  const sendFriendRequest = async (userId: string) => {
-    if (!isSignedIn) return;
-    
+  const handleSendFriendRequest = async (userId: string) => {
     setProcessingRequests(prev => new Set(prev).add(userId));
-    const backend = getAuthenticatedBackend();
     
-    try {
-      await backend.auth.sendFriendRequest({ friendId: userId });
+    const { error } = await sendFriendRequest(userId);
+    
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive"
+      });
+    } else {
       toast({
         title: "Friend Request Sent",
         description: "Your friend request has been sent!",
@@ -82,73 +77,52 @@ export function FriendsPage() {
       
       // Remove from search results and refresh data
       setSearchResults(prev => prev.filter(u => u.id !== userId));
-      await loadFriends();
-    } catch (error: any) {
-      console.error('Failed to send friend request:', error);
-      toast({
-        title: "Error",
-        description: error?.message || "Failed to send friend request.",
-        variant: "destructive"
-      });
-    } finally {
-      setProcessingRequests(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(userId);
-        return newSet;
-      });
+      await refetch();
     }
+    
+    setProcessingRequests(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(userId);
+      return newSet;
+    });
   };
 
-  const respondToFriendRequest = async (requestId: number, accept: boolean) => {
-    if (!isSignedIn) return;
-    
+  const handleRespondToFriendRequest = async (requestId: number, accept: boolean) => {
     setProcessingRequests(prev => new Set(prev).add(requestId.toString()));
-    const backend = getAuthenticatedBackend();
     
-    try {
-      await backend.auth.respondToFriendRequest({ requestId, accept });
+    const { error } = await respondToFriendRequest(requestId, accept);
+    
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive"
+      });
+    } else {
       toast({
         title: accept ? "Friend Request Accepted" : "Friend Request Declined",
         description: accept ? "You are now friends!" : "Friend request declined.",
       });
       
-      await loadFriends();
-    } catch (error: any) {
-      console.error('Failed to respond to friend request:', error);
-      toast({
-        title: "Error",
-        description: error?.message || "Failed to respond to friend request.",
-        variant: "destructive"
-      });
-    } finally {
-      setProcessingRequests(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(requestId.toString());
-        return newSet;
-      });
+      await refetch();
     }
+    
+    setProcessingRequests(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(requestId.toString());
+      return newSet;
+    });
   };
 
   useEffect(() => {
-    if (isSignedIn) {
-      loadFriends();
-    }
-  }, [isSignedIn]);
-
-  useEffect(() => {
-    // Debounce search
     const timeoutId = setTimeout(() => {
-      if (searchQuery.trim()) {
-        searchUsers(searchQuery);
-      } else {
-        searchUsers(''); // Load recent users
-      }
+      handleSearch(searchQuery);
     }, 300);
     
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
-  if (!isSignedIn) {
+  if (!user) {
     return (
       <div className="max-w-6xl mx-auto">
         <div className="text-center py-12">
@@ -160,7 +134,7 @@ export function FriendsPage() {
     );
   }
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="max-w-6xl mx-auto">
         <div className="text-center py-12">
@@ -210,27 +184,30 @@ export function FriendsPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {friends.map((friend) => (
-                    <div key={friend.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700">
-                      <div className="flex items-center space-x-3">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={friend.imageUrl} />
-                          <AvatarFallback className="bg-slate-600 text-slate-200">
-                            {friend.username.charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-medium text-slate-200">{friend.username}</p>
-                          <p className="text-xs text-slate-400">
-                            Friends since {new Date(friend.respondedAt || friend.requestedAt).toLocaleDateString()}
-                          </p>
+                  {friends.map((friend: any) => {
+                    const friendUser = friend.friend_user?.id === user.id ? friend.user_user : friend.friend_user;
+                    return (
+                      <div key={friend.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700">
+                        <div className="flex items-center space-x-3">
+                          <Avatar className="h-10 w-10">
+                            <AvatarImage src={friendUser?.avatar_url} />
+                            <AvatarFallback className="bg-slate-600 text-slate-200">
+                              {friendUser?.username?.charAt(0).toUpperCase() || 'U'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium text-slate-200">{friendUser?.username || 'Unknown'}</p>
+                            <p className="text-xs text-slate-400">
+                              Friends since {new Date(friend.responded_at || friend.requested_at).toLocaleDateString()}
+                            </p>
+                          </div>
                         </div>
+                        <Badge variant="outline" className="text-green-400 border-green-600">
+                          Friends
+                        </Badge>
                       </div>
-                      <Badge variant="outline" className="text-green-400 border-green-600">
-                        Friends
-                      </Badge>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -253,30 +230,30 @@ export function FriendsPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {pendingRequests.map((request) => (
+                  {pendingRequests.map((request: any) => (
                     <div key={request.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700">
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={request.imageUrl} />
+                          <AvatarImage src={request.requester?.avatar_url} />
                           <AvatarFallback className="bg-slate-600 text-slate-200">
-                            {request.username.charAt(0).toUpperCase()}
+                            {request.requester?.username?.charAt(0).toUpperCase() || 'U'}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium text-slate-200">{request.username}</p>
+                          <p className="font-medium text-slate-200">{request.requester?.username || 'Unknown'}</p>
                           <p className="text-xs text-slate-400">
-                            Sent {new Date(request.requestedAt).toLocaleDateString()}
+                            Sent {new Date(request.requested_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
                       <div className="flex space-x-2">
                         <Button
                           size="sm"
-                          onClick={() => respondToFriendRequest(parseInt(request.id), true)}
-                          disabled={processingRequests.has(request.id)}
+                          onClick={() => handleRespondToFriendRequest(request.id, true)}
+                          disabled={processingRequests.has(request.id.toString())}
                           className="bg-green-600 hover:bg-green-500"
                         >
-                          {processingRequests.has(request.id) ? (
+                          {processingRequests.has(request.id.toString()) ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <Check className="h-4 w-4" />
@@ -285,11 +262,11 @@ export function FriendsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => respondToFriendRequest(parseInt(request.id), false)}
-                          disabled={processingRequests.has(request.id)}
+                          onClick={() => handleRespondToFriendRequest(request.id, false)}
+                          disabled={processingRequests.has(request.id.toString())}
                           className="border-slate-600 text-slate-200 hover:bg-slate-600"
                         >
-                          {processingRequests.has(request.id) ? (
+                          {processingRequests.has(request.id.toString()) ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                           ) : (
                             <X className="h-4 w-4" />
@@ -320,19 +297,19 @@ export function FriendsPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {sentRequests.map((request) => (
+                  {sentRequests.map((request: any) => (
                     <div key={request.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700">
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={request.imageUrl} />
+                          <AvatarImage src={request.recipient?.avatar_url} />
                           <AvatarFallback className="bg-slate-600 text-slate-200">
-                            {request.username.charAt(0).toUpperCase()}
+                            {request.recipient?.username?.charAt(0).toUpperCase() || 'U'}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium text-slate-200">{request.username}</p>
+                          <p className="font-medium text-slate-200">{request.recipient?.username || 'Unknown'}</p>
                           <p className="text-xs text-slate-400">
-                            Sent {new Date(request.requestedAt).toLocaleDateString()}
+                            Sent {new Date(request.requested_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
@@ -370,27 +347,32 @@ export function FriendsPage() {
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
                 </div>
+              ) : searchResults.length === 0 && searchQuery ? (
+                <div className="text-center py-8 text-slate-400">
+                  <UserPlus className="h-8 w-8 mx-auto mb-2 text-slate-500" />
+                  <p>No users found matching "{searchQuery}"</p>
+                </div>
               ) : searchResults.length === 0 ? (
                 <div className="text-center py-8 text-slate-400">
                   <UserPlus className="h-8 w-8 mx-auto mb-2 text-slate-500" />
-                  <p>{searchQuery ? 'No users found' : 'No users available'}</p>
+                  <p>Start typing to search for users</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {searchResults.map((user) => (
+                  {searchResults.map((user: any) => (
                     <div key={user.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-700">
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-10 w-10">
-                          <AvatarImage src={user.imageUrl} />
+                          <AvatarImage src={user.avatar_url} />
                           <AvatarFallback className="bg-slate-600 text-slate-200">
-                            {user.username.charAt(0).toUpperCase()}
+                            {user.username?.charAt(0).toUpperCase() || 'U'}
                           </AvatarFallback>
                         </Avatar>
                         <p className="font-medium text-slate-200">{user.username}</p>
                       </div>
                       <Button
                         size="sm"
-                        onClick={() => sendFriendRequest(user.id)}
+                        onClick={() => handleSendFriendRequest(user.id)}
                         disabled={processingRequests.has(user.id)}
                         className="bg-sky-600 hover:bg-sky-500"
                       >

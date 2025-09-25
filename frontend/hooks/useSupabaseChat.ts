@@ -31,7 +31,7 @@ export function useChat() {
         .from('chat_participants')
         .select(`
           chat_id,
-          chats (
+          chats!inner (
             id,
             name,
             is_group_chat,
@@ -47,7 +47,7 @@ export function useChat() {
       // Get participants and last message for each chat
       const chatsWithDetails = await Promise.all(
         (userChats || []).map(async (item) => {
-          const chat = item.chats;
+          const chat = item.chats as any;
           if (!chat) return null;
 
           // Get participants
