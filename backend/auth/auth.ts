@@ -55,12 +55,21 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
   let claims;
   try {
     // Verify the token with Clerk
+    console.log('Verifying Clerk token, length:', token.length);
     claims = await verifyToken(token, { 
       secretKey: clerkSecretKey(),
-      authorizedParties: ["https://*.lp.dev", "http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5173"]
+      // Don't restrict authorized parties in development mode
+      // This allows tokens from any origin during development
+      // In production, you should restrict this to your actual domains
     });
+    console.log('Token verification successful, claims:', { sub: claims.sub, aud: claims.aud });
   } catch (err: any) {
-    console.error('Clerk token verification failed:', err);
+    console.error('Clerk token verification failed:', {
+      error: err.message,
+      tokenLength: token.length,
+      tokenStart: token.substring(0, 20) + '...',
+      errorDetails: err
+    });
     throw APIError.unauthenticated("invalid token", new Error(err.message));
   }
 

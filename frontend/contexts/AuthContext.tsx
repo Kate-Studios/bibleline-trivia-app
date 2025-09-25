@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             console.log('No token available');
             return undefined;
           }
-          console.log('Token obtained successfully');
+          console.log('Token obtained successfully, length:', token.length);
           return { authorization: `Bearer ${token}` };
         } catch (error) {
           console.error('Failed to get auth token:', error);
@@ -64,6 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.log("User sync complete.");
         } catch (error: any) {
           console.error("Failed to sync user:", error);
+          if (error?.message?.includes('invalid token')) {
+            console.log('Token appears to be invalid, user may need to sign in again');
+            // Don't log API errors for auth issues to avoid spam
+            return;
+          }
           logApiError(error, 'auth.syncUser', { userId: clerkUser.id });
         }
       };
@@ -90,7 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error: any) {
         console.error("Failed to fetch profile:", error);
         // If it's an authentication error, don't retry
-        if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
+        if (error?.code === 'unauthenticated' || 
+            error?.message?.includes('unauthenticated') ||
+            error?.message?.includes('invalid token')) {
           console.log("Authentication error, returning null");
           return null;
         }
@@ -102,7 +109,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: (failureCount, error: any) => {
       // Don't retry if it's an auth error
-      if (error?.code === 'unauthenticated' || error?.message?.includes('unauthenticated')) {
+      if (error?.code === 'unauthenticated' || 
+          error?.message?.includes('unauthenticated') ||
+          error?.message?.includes('invalid token')) {
         return false;
       }
       return failureCount < 2;
