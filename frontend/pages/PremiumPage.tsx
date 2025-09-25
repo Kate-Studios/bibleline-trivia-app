@@ -4,12 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/SupabaseAuthContext';
-import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
+import { usePCMS } from '../contexts/PCMSContext';
+import { PremiumFeaturesCard } from '../components/PremiumFeaturesCard';
+import { Crown, Check, Users, Trophy, Star, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 export function PremiumPage() {
   const { user } = useAuth();
+  const { compoundValue } = usePCMS();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
@@ -123,7 +126,8 @@ export function PremiumPage() {
           </Badge>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Traditional Premium Features */}
           <div className="space-y-6">
             {premiumFeatures.map((feature, index) => {
               const Icon = feature.icon;
@@ -143,6 +147,9 @@ export function PremiumPage() {
               );
             })}
           </div>
+          
+          {/* PCSM Feature Unlocks */}
+          <PremiumFeaturesCard />
         </div>
 
         <Card className="bg-slate-800 border-slate-700">
@@ -212,8 +219,9 @@ export function PremiumPage() {
       </Card>
 
       <div className="space-y-6">
-        <div className="grid md:grid-cols-3 gap-6">
-          <div className="md:col-span-2 grid md:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Traditional Premium Features */}
+          <div className="lg:col-span-2 grid md:grid-cols-2 gap-6">
             {premiumFeatures.map((feature, index) => {
               const Icon = feature.icon;
               return (
@@ -231,9 +239,56 @@ export function PremiumPage() {
               );
             })}
           </div>
+          
+          {/* Current PCSM Progress */}
+          <Card className="bg-slate-800 border-slate-700">
+            <CardHeader>
+              <CardTitle className="text-slate-100 flex items-center gap-2">
+                <Target className="h-5 w-5 text-green-400" />
+                Your Progress
+              </CardTitle>
+              <CardDescription className="text-slate-400">
+                Unlock features with Knowledge Points
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="text-center space-y-2">
+                <div className="text-2xl font-bold text-sky-400">
+                  {compoundValue.toLocaleString()}
+                </div>
+                <div className="text-sm text-slate-400">Knowledge Points</div>
+              </div>
+              
+              <div className="space-y-2">
+                <div className="text-sm text-slate-300">Next Unlock:</div>
+                {compoundValue < 50 ? (
+                  <div className="text-sm text-slate-400">
+                    Premium Themes at 50 points ({50 - compoundValue} to go)
+                  </div>
+                ) : compoundValue < 100 ? (
+                  <div className="text-sm text-slate-400">
+                    Advanced Questions at 100 points ({100 - compoundValue} to go)
+                  </div>
+                ) : compoundValue < 250 ? (
+                  <div className="text-sm text-slate-400">
+                    Custom Study Plans at 250 points ({250 - compoundValue} to go)
+                  </div>
+                ) : (
+                  <div className="text-sm text-green-400">
+                    Great progress! Check the features section for more unlocks.
+                  </div>
+                )}
+              </div>
+              
+              <Button asChild size="sm" className="w-full bg-sky-600 hover:bg-sky-500">
+                <Link to="/game">Play to Earn Points</Link>
+              </Button>
+            </CardContent>
+          </Card>
         </div>
-
-
+        
+        {/* PCSM Feature Unlocks Section */}
+        <PremiumFeaturesCard />
       </div>
 
       <Card className="bg-slate-800 border-slate-700">

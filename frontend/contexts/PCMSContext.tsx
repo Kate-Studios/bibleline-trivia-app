@@ -1,11 +1,41 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useUser } from '@clerk/clerk-react';
-import PCSM, { PCMSCompoundValue, PCMSRecommendation } from '../sdk/pcsm-web';
-import { config } from '../config';
-import { useAuth } from './AuthContext';
+import { useAuth } from './SupabaseAuthContext';
+import { supabase } from '../lib/supabase';
+
+export interface PCMSActivity {
+  action: string;
+  contentId: string;
+}
+
+export interface PCMSCompoundValue {
+  value: number;
+  updated_at: string;
+}
+
+export interface PCMSRecommendation {
+  type: 'verse' | 'question' | 'topic';
+  content: string;
+  reference?: string;
+  score: number;
+  reason: string;
+}
+
+export interface PCMSFeature {
+  feature: string;
+  unlocked: boolean;
+  unlocked_at?: string;
+}
+
+export interface PCMSAnalyticsEvent {
+  event: string;
+  data?: Record<string, any>;
+}
+
+export interface PCMSAnalyticsMetrics {
+  metrics?: Record<string, number | string | boolean>;
+}
 
 interface PCMSContextType {
-  pcsm: PCSM | null;
   compoundValue: number;
   recommendations: PCMSRecommendation[];
   isLoading: boolean;
@@ -20,35 +50,27 @@ interface PCMSContextType {
 const PCMSContext = createContext<PCMSContextType | undefined>(undefined);
 
 export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useUser();
-  const { getAuthenticatedBackend, isSignedIn } = useAuth();
-  const [pcsm, setPcsm] = useState<PCSM | null>(null);
+  const { user } = useAuth();
   const [compoundValue, setCompoundValue] = useState<number>(0);
   const [recommendations, setRecommendations] = useState<PCMSRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.id && isSignedIn) {
-      const authenticatedBackend = getAuthenticatedBackend();
-      const pcsmInstance = new PCSM('', user.id, authenticatedBackend);
-      setPcsm(pcsmInstance);
-      
-      // Initialize data
-      initializeData(pcsmInstance);
+    if (user?.id) {
+      initializeData();
     } else {
-      setPcsm(null);
       setCompoundValue(0);
       setRecommendations([]);
       setIsLoading(false);
     }
-  }, [user?.id, isSignedIn, getAuthenticatedBackend]);
+  }, [user?.id]);
 
-  const initializeData = async (pcsmInstance: PCSM) => {
+  const initializeData = async () => {
     try {
       setIsLoading(true);
       await Promise.all([
-        refreshCompoundValueInternal(pcsmInstance),
-        refreshRecommendationsInternal(pcsmInstance)
+        refreshCompoundValueInternal(),
+        refreshRecommendationsInternal()
       ]);
     } catch (error) {
       console.error('Error initializing PCSM data:', error);
@@ -57,51 +79,79 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const refreshCompoundValueInternal = async (pcsmInstance: PCSM) => {
+  const refreshCompoundValueInternal = async () => {
+    if (!user?.id) return;
+    
     try {
-      const result: PCMSCompoundValue = await pcsmInstance.getCompoundValue();
-      setCompoundValue(result.value || 0);
+      const { data, error } = await supabase.functions.invoke('getCompoundValue', {
+        body: { userId: user.id }
+      });
+
+      if (error) throw error;
+      setCompoundValue(data?.value || 0);
     } catch (error) {
       console.error('Error fetching compound value:', error);
+      setCompoundValue(0);
     }
   };
 
-  const refreshRecommendationsInternal = async (pcsmInstance: PCSM) => {
+  const refreshRecommendationsInternal = async () => {
+    if (!user?.id) return;
+    
     try {
-      const result = await pcsmInstance.getRecommendations();
-      setRecommendations(result || []);
+      const { data, error } = await supabase.functions.invoke('getRecommendations', {
+        body: { userId: user.id }
+      });
+
+      if (error) throw error;
+      setRecommendations(data || []);
     } catch (error) {
       console.error('Error fetching recommendations:', error);
+      setRecommendations([]);
     }
   };
 
   const trackActivity = async (action: string, contentId: string) => {
-    if (!pcsm) return;
+    if (!user?.id) return;
     
     try {
-      await pcsm.trackActivity(action, contentId);
+      const { error } = await supabase.functions.invoke('trackActivity', {
+        body: { 
+          userId: user.id,
+          action,
+          contentId 
+        }
+      });
+
+      if (error) throw error;
+      
       // Refresh compound value after tracking activity
-      await refreshCompoundValueInternal(pcsm);
+      await refreshCompoundValueInternal();
     } catch (error) {
       console.error('Error tracking activity:', error);
     }
   };
 
   const refreshCompoundValue = async () => {
-    if (!pcsm) return;
-    await refreshCompoundValueInternal(pcsm);
+    await refreshCompoundValueInternal();
   };
 
   const refreshRecommendations = async () => {
-    if (!pcsm) return;
-    await refreshRecommendationsInternal(pcsm);
+    await refreshRecommendationsInternal();
   };
 
   const unlockFeature = async (feature: string): Promise<boolean> => {
-    if (!pcsm) return false;
+    if (!user?.id) return false;
     
     try {
-      await pcsm.unlockFeature(feature);
+      const { error } = await supabase.functions.invoke('unlockFeature', {
+        body: { 
+          userId: user.id,
+          feature 
+        }
+      });
+
+      if (error) throw error;
       return true;
     } catch (error) {
       console.error('Error unlocking feature:', error);
@@ -110,10 +160,18 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const checkFeatureUnlocked = async (feature: string): Promise<boolean> => {
-    if (!pcsm) return false;
+    if (!user?.id) return false;
     
     try {
-      return await pcsm.checkFeatureUnlocked(feature);
+      const { data, error } = await supabase.functions.invoke('checkFeature', {
+        body: { 
+          userId: user.id,
+          feature 
+        }
+      });
+
+      if (error) throw error;
+      return data?.unlocked || false;
     } catch (error) {
       console.error('Error checking feature:', error);
       return false;
@@ -121,17 +179,24 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logAnalytics = async (event: any, metrics?: any) => {
-    if (!pcsm) return;
+    if (!user?.id) return;
     
     try {
-      await pcsm.logAnalytics(event, metrics || {});
+      const { error } = await supabase.functions.invoke('logAnalytics', {
+        body: { 
+          userId: user.id,
+          event,
+          metrics: metrics || {}
+        }
+      });
+
+      if (error) throw error;
     } catch (error) {
       console.error('Error logging analytics:', error);
     }
   };
 
   const value: PCMSContextType = {
-    pcsm,
     compoundValue,
     recommendations,
     isLoading,

@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './contexts/SupabaseAuthContext';
+import { PCMSProvider } from './contexts/PCMSContext';
 
 import { SupabaseHeader } from './components/SupabaseHeader';
 import { HomePage } from './pages/HomePage';
@@ -21,9 +22,11 @@ function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <Router>
-          <AppRoutes />
-        </Router>
+        <PCMSProvider>
+          <Router>
+            <AppRoutes />
+          </Router>
+        </PCMSProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

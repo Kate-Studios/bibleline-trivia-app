@@ -5,12 +5,14 @@ import { useGameSession } from '../hooks/useGameSession';
 import { GameSetup } from '../components/game/GameSetup';
 import { QuestionCard } from '../components/game/QuestionCard';
 import { useAuth } from '../contexts/SupabaseAuthContext';
+import { usePCMS } from '../contexts/PCMSContext';
 
 type GameState = 'setup' | 'playing';
 
 export function GamePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { trackActivity, logAnalytics } = usePCMS();
   const [gameState, setGameState] = useState<GameState>('setup');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gameStartTime, setGameStartTime] = useState<Date | null>(null);
@@ -38,13 +40,20 @@ export function GamePage() {
       setGameState('playing');
       setGameStartTime(new Date());
       
-      // Log game start (analytics removed for Supabase version)
-      console.log('Game started:', {
-        questionCount: options.questionCount,
-        difficulty: options.difficulty,
-        category: options.category,
-        timestamp: new Date().toISOString()
-      });
+      // Track game start with PCSM
+      await trackActivity('daily_login', `game-start-${Date.now()}`);
+      await logAnalytics(
+        { event: 'game_started', data: options },
+        { 
+          metrics: { 
+            question_count: options.questionCount,
+            difficulty: options.difficulty,
+            category: options.category 
+          }
+        }
+      );
+      
+      console.log('Game started with PCSM tracking:', options);
     } catch (error) {
       console.error('Failed to start game:', error);
       // Error handling is done in the hook
@@ -59,6 +68,22 @@ export function GamePage() {
       console.log('Submitting answer:', answer);
       const response = await submitAnswer(currentQuestion.id, answer);
 
+      // Track question activity with PCSM
+      await trackActivity('question_answered', currentQuestion.id);
+      
+      if (response.isCorrect) {
+        await trackActivity('correct_answer', currentQuestion.id);
+        await logAnalytics(
+          { event: 'correct_answer', data: { questionId: currentQuestion.id, answer } },
+          { metrics: { accuracy: 1, response_time: 0 } }
+        );
+      } else {
+        await logAnalytics(
+          { event: 'incorrect_answer', data: { questionId: currentQuestion.id, answer, correctAnswer: currentQuestion.correct_answer } },
+          { metrics: { accuracy: 0, response_time: 0 } }
+        );
+      }
+
       // Check if this is the last question
       const currentIndex = session.currentQuestionIndex;
       const totalQuestions = session.questions.length;
@@ -69,10 +94,25 @@ export function GamePage() {
         const gameDuration = gameStartTime ? 
           Math.round((new Date().getTime() - gameStartTime.getTime()) / 1000) : 0;
         
+        // Track game completion
+        const finalScore = session.score + (response.isCorrect ? 1 : 0);
+        await trackActivity('game_completed', `game-${Date.now()}`);
+        await logAnalytics(
+          { event: 'game_completed', data: { score: finalScore, totalQuestions, duration: gameDuration } },
+          { 
+            metrics: { 
+              final_score: finalScore,
+              accuracy_rate: finalScore / totalQuestions,
+              completion_time: gameDuration,
+              questions_answered: totalQuestions
+            }
+          }
+        );
+        
         // Navigate to results page
         navigate('/results', {
           state: {
-            score: session.score + (response.isCorrect ? 1 : 0),
+            score: finalScore,
             totalQuestions: totalQuestions,
             totalXP: response.newTotalXP,
             gameType: 'trivia',

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/SupabaseAuthContext';
+import { PCMSDashboard } from '../components/PCMSDashboard';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 
 export function HomePage() {
@@ -57,9 +58,7 @@ export function HomePage() {
 
       {/* PCSM Dashboard for signed-in users */}
       {user && (
-        <div className="text-center">
-          <p className="text-slate-300">Welcome back! Ready to test your Biblical knowledge?</p>
-        </div>
+        <PCMSDashboard />
       )}
 
       {/* Features Grid */}
