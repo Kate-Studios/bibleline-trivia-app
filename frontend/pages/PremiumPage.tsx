@@ -6,12 +6,9 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PremiumFeaturesCard } from '../components/PremiumFeaturesCard';
-import { CompoundValueCard } from '../components/CompoundValueCard';
 
 export function PremiumPage() {
-  const { user, refreshUser, getAuthenticatedBackend } = useAuth();
-  const backend = getAuthenticatedBackend();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
 

@@ -1,57 +1,54 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { useAuth } from '../contexts/SupabaseAuthContext';
-import { User, Crown, Zap, Target, Calendar, MessageSquare, Trophy } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { User, Crown, Zap, Target, Calendar } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-interface GameStats {
-  totalGamesPlayed: number;
-  totalCorrectAnswers: number;
-  averageScore: number;
-  favoriteCategory: string;
-  currentStreak: number;
+interface UserProfile {
+  id: string;
+  email: string;
+  username: string;
+  full_name?: string;
+  xp: number;
+  streak: number;
+  is_premium: boolean;
+  last_played_at?: string;
+  created_at: string;
 }
 
 export function ProfilePage() {
   const { user } = useAuth();
-  const { user: clerkUser } = useUser();
-  const [stats, setStats] = useState<GameStats | null>(null);
-  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const loadData = async () => {
+    const loadProfile = async () => {
       if (!user) return;
-
-      setIsLoadingStats(true);
+      
       try {
-        console.log('Loading profile data...');
-        
-        // Load game stats from backend
-        const [statsResponse] = await Promise.all([
-          backend.game.getGameStats(),
-          refreshUser()
-        ]);
-        
-        console.log('Game stats loaded:', statsResponse);
-        setStats(statsResponse);
-
-      } catch (error: any) {
-        console.error('Failed to load profile data:', error);
-        // Don't show error toast for stats, just log it
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+          
+        if (error) {
+          console.error('Error loading profile:', error);
+        } else {
+          setProfile(data);
+        }
+      } catch (error) {
+        console.error('Failed to load profile:', error);
       } finally {
-        setIsLoadingStats(false);
+        setIsLoading(false);
       }
     };
 
-    if (isSignedIn && appUser) {
-      loadData();
-    }
-  }, [appUser, isSignedIn, backend, refreshUser]);
+    loadProfile();
+  }, [user]);
 
-  if (!isSignedIn) {
+  if (!user) {
     return (
       <div className="text-center text-slate-400 py-12">
         <User className="h-16 w-16 mx-auto mb-4 text-slate-500" />
@@ -61,7 +58,7 @@ export function ProfilePage() {
     );
   }
 
-  if (!appUser || !clerkUser) {
+  if (isLoading) {
     return (
       <div className="text-center text-slate-400 py-12">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
@@ -70,166 +67,103 @@ export function ProfilePage() {
     );
   }
 
-  const currentLevel = Math.floor(appUser.xp / 100);
+  const currentLevel = Math.floor((profile?.xp || 0) / 100);
   const xpForNextLevel = (currentLevel + 1) * 100;
-  const xpProgress = ((appUser.xp % 100) / 100) * 100;
+  const xpProgress = (((profile?.xp || 0) % 100) / 100) * 100;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="text-center space-y-4">
         <div className="flex justify-center">
           <div className="relative">
-            <img 
-              src={clerkUser.imageUrl} 
-              alt={clerkUser.username || appUser.username || 'User'} 
-              className="w-24 h-24 rounded-full border-2 border-sky-400" 
-            />
-            {appUser.isPremium && (
+            <div className="w-24 h-24 bg-sky-600 rounded-full flex items-center justify-center">
+              <User className="h-12 w-12 text-white" />
+            </div>
+            {profile?.is_premium && (
               <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400" />
             )}
           </div>
         </div>
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold flex items-center justify-center gap-2 text-slate-100">
-            {appUser.username}
-            {appUser.isPremium && (
-              <Badge variant="secondary" className="bg-yellow-900/50 border-yellow-700 text-yellow-300">
-                Premium
-              </Badge>
-            )}
+        
+        <div>
+          <h1 className="text-3xl font-bold text-slate-100">
+            {profile?.full_name || profile?.username || user.email}
           </h1>
-          <p className="text-slate-400">{appUser.email}</p>
-          <p className="text-sm text-slate-400">
-            Member since {new Date(appUser.createdAt).toLocaleDateString()}
-          </p>
+          <p className="text-slate-400">@{profile?.username || 'user'}</p>
+          {profile?.is_premium && (
+            <Badge className="mt-2 bg-yellow-600 text-yellow-100">
+              <Crown className="h-3 w-3 mr-1" />
+              Premium Member
+            </Badge>
+          )}
         </div>
       </div>
 
-      {/* XP and Level */}
-      <Card className="bg-slate-800 border-slate-700">
-        <CardHeader>
-          <CardTitle className="flex items-center space-x-2 text-slate-100">
-            <Zap className="h-5 w-5 text-sky-400" />
-            <span>Experience & Level</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold text-slate-100">Level {currentLevel}</p>
-              <p className="text-sm text-slate-400">{appUser.xp} XP total</p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-slate-400">Next level</p>
-              <p className="font-medium text-slate-200">{xpForNextLevel - appUser.xp} XP to go</p>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Progress value={xpProgress} className="w-full [&>div]:bg-sky-500 bg-slate-700" />
-            <div className="flex justify-between text-xs text-slate-400">
-              <span>{appUser.xp % 100} XP</span>
-              <span>100 XP</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Game Statistics */}
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* Stats Grid */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-slate-800 border-slate-700">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2 text-slate-100">
-              <Target className="h-5 w-5 text-green-400" />
-              <span>Game Stats</span>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-slate-400 flex items-center">
+              <Zap className="h-4 w-4 mr-2" />
+              Experience
             </CardTitle>
-            <CardDescription className="text-slate-400">Your trivia performance overview</CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoadingStats ? (
-              <div className="space-y-4">
-                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
-                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
-                <div className="h-4 bg-slate-700 rounded animate-pulse"></div>
-              </div>
-            ) : stats ? (
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Games Played</span>
-                  <span className="font-medium text-slate-200">{stats.totalGamesPlayed}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Correct Answers</span>
-                  <span className="font-medium text-slate-200">{stats.totalCorrectAnswers}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Average Score</span>
-                  <span className="font-medium text-slate-200">{stats.averageScore.toFixed(1)}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Favorite Category</span>
-                  <Badge variant="outline" className="border-slate-600 text-slate-300 capitalize">
-                    {stats.favoriteCategory}
-                  </Badge>
-                </div>
-              </div>
-            ) : (
-              <p className="text-slate-400">No game data available yet. Play some games to see your stats!</p>
-            )}
+            <div className="text-2xl font-bold text-slate-100">{profile?.xp || 0}</div>
+            <p className="text-xs text-slate-400">Level {currentLevel}</p>
           </CardContent>
         </Card>
 
-        {/* Streak Card */}
         <Card className="bg-slate-800 border-slate-700">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2 text-slate-100">
-              <Calendar className="h-5 w-5 text-orange-400" />
-              <span>Current Streak</span>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-slate-400 flex items-center">
+              <Target className="h-4 w-4 mr-2" />
+              Streak
             </CardTitle>
-            <CardDescription className="text-slate-400">Keep up your daily scripture study!</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-center space-y-4">
-              <div className="text-4xl font-bold text-orange-400">{appUser.streak}</div>
-              <p className="text-slate-400">
-                {appUser.streak === 1 ? 'day' : 'days'} in a row
-              </p>
-              {appUser.streak > 0 && (
-                <div className="text-sm text-slate-400">
-                  {appUser.streak >= 7 ? "Amazing dedication! 🔥" 
-                   : appUser.streak >= 3 ? "Keep it up! 💪"
-                   : "Great start! ⭐"}
-                </div>
-              )}
+            <div className="text-2xl font-bold text-slate-100">{profile?.streak || 0}</div>
+            <p className="text-xs text-slate-400">days</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-800 border-slate-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-slate-400 flex items-center">
+              <Calendar className="h-4 w-4 mr-2" />
+              Member Since
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-sm font-bold text-slate-100">
+              {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : 'Unknown'}
             </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-slate-800 border-slate-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-slate-400">Account</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-sm text-slate-100">{profile?.is_premium ? 'Premium' : 'Free'}</div>
+            <p className="text-xs text-slate-400">Plan</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Quick Actions */}
+      {/* Recent Activity */}
       <Card className="bg-slate-800 border-slate-700">
         <CardHeader>
-          <CardTitle className="text-slate-100">Quick Actions</CardTitle>
-          <CardDescription className="text-slate-400">Jump into your next activity</CardDescription>
+          <CardTitle className="text-slate-100">Recent Activity</CardTitle>
+          <CardDescription className="text-slate-400">
+            Your latest Bible trivia sessions
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Link to="/game" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
-              <Zap className="h-8 w-8 text-sky-400 mb-2" />
-              <span className="text-sm font-medium text-slate-200">Play Game</span>
-            </Link>
-            <Link to="/badges" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
-              <Trophy className="h-8 w-8 text-green-400 mb-2" />
-              <span className="text-sm font-medium text-slate-200">View Badges</span>
-            </Link>
-            <Link to="/chat" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
-              <MessageSquare className="h-8 w-8 text-blue-400 mb-2" />
-              <span className="text-sm font-medium text-slate-200">Chat</span>
-            </Link>
-            <Link to="/premium" className="flex flex-col items-center p-4 rounded-lg border border-slate-700 bg-slate-800/50 hover:bg-slate-700/50 transition-colors">
-              <Crown className="h-8 w-8 text-yellow-400 mb-2" />
-              <span className="text-sm font-medium text-slate-200">Premium</span>
-            </Link>
-          </div>
+          <p className="text-slate-400 text-center py-8">
+            No recent activity to display. Start playing to see your progress here!
+          </p>
         </CardContent>
       </Card>
     </div>

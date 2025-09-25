@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
-import { SupabaseTest } from '../components/SupabaseTest';
 
 export function HomePage() {
   const { user, loading } = useAuth();
@@ -65,9 +64,6 @@ export function HomePage() {
           <p className="text-slate-300">Welcome back! Ready to test your Biblical knowledge?</p>
         </div>
       )}
-
-      {/* Debug: Supabase Connection Test */}
-      <SupabaseTest />
 
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

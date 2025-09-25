@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import PCSM, { PCMSCompoundValue, PCMSRecommendation } from '../sdk/pcsm-web';
 import { config } from '../config';
-import { useAuth } from './AuthContext';
+import { useAuth } from './SupabaseAuthContext';
 
 interface PCMSContextType {
   pcsm: PCSM | null;

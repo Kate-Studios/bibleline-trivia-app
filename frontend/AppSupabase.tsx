@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './contexts/SupabaseAuthContext';
 
-import { Header } from './components/Header';
+import { SupabaseHeader } from './components/SupabaseHeader';
 import { HomePage } from './pages/HomePage';
 import { SupabaseSignInPage } from './pages/SupabaseSignInPage';
 import { SupabaseSignUpPage } from './pages/SupabaseSignUpPage';
@@ -45,7 +45,7 @@ function AppRoutes() {
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100">
-      <Header />
+      <SupabaseHeader />
       <main className="container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<HomePage />} />

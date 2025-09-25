@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useAuth as useAppAuth } from '../contexts/AuthContext';
+import { useAuth as useAppAuth } from '../contexts/SupabaseAuthContext';
 import { SignedIn, SignedOut, UserButton } from '@clerk/clerk-react';
 import { Book, Crown, Zap, Settings, Users } from 'lucide-react';
 
