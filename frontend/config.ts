@@ -1,11 +1,2 @@
-// Supabase configuration
-// You need to set these environment variables or update them with your actual values
-
-// Your Supabase project URL (get this from your Supabase dashboard)
-export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://your-project-id.supabase.co';
-
-// Your Supabase anon/public key (safe to use in frontend)
-export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'your-anon-key-here';
-
-// Clerk configuration (we'll phase this out)
-export const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '';
+export const supabaseUrl = 'https://kipkqtgyocuiuaffmzca.supabase.co'
+export const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcGtxdGd5b2N1aXVhZmZtemNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg3NzI3MTcsImV4cCI6MjA3NDM0ODcxN30.9UzroZ0QyYdlsZyKPy_SHmB-H2JQmDwbA715XZUOpso'
