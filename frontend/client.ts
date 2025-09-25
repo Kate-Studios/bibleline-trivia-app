@@ -103,7 +103,12 @@ export interface ClientOptions {
  * Import the endpoint handlers to derive the types for the client.
  */
 import {
+    findUsers as api_auth_auth_findUsers,
+    getFriends as api_auth_auth_getFriends,
     getProfile as api_auth_auth_getProfile,
+    respondToFriendRequest as api_auth_auth_respondToFriendRequest,
+    searchUsers as api_auth_auth_searchUsers,
+    sendFriendRequest as api_auth_auth_sendFriendRequest,
     syncUser as api_auth_auth_syncUser,
     updateStreakAndLastPlayed as api_auth_auth_updateStreakAndLastPlayed,
     updateXP as api_auth_auth_updateXP,
@@ -135,12 +140,17 @@ export namespace auth {
             this.chatStream = this.chatStream.bind(this)
             this.checkFeature = this.checkFeature.bind(this)
             this.createChat = this.createChat.bind(this)
+            this.findUsers = this.findUsers.bind(this)
             this.getChats = this.getChats.bind(this)
             this.getCompoundValue = this.getCompoundValue.bind(this)
+            this.getFriends = this.getFriends.bind(this)
             this.getMessages = this.getMessages.bind(this)
             this.getProfile = this.getProfile.bind(this)
             this.getRecommendations = this.getRecommendations.bind(this)
             this.logAnalytics = this.logAnalytics.bind(this)
+            this.respondToFriendRequest = this.respondToFriendRequest.bind(this)
+            this.searchUsers = this.searchUsers.bind(this)
+            this.sendFriendRequest = this.sendFriendRequest.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
             this.syncUser = this.syncUser.bind(this)
             this.trackActivity = this.trackActivity.bind(this)
@@ -176,6 +186,21 @@ export namespace auth {
         }
 
         /**
+         * Find users to send friend requests to
+         */
+        public async findUsers(params: RequestType<typeof api_auth_auth_findUsers>): Promise<ResponseType<typeof api_auth_auth_findUsers>> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                query: params.query,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/find-users`, {query, method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_findUsers>
+        }
+
+        /**
          * Retrieves user's chats.
          */
         public async getChats(): Promise<ResponseType<typeof api_auth_chat_getChats>> {
@@ -191,6 +216,15 @@ export namespace auth {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/pcsm/compound-value`, {method: "GET", body: undefined})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_getCompoundValue>
+        }
+
+        /**
+         * Get friends and friend requests
+         */
+        public async getFriends(): Promise<ResponseType<typeof api_auth_auth_getFriends>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/friends`, {method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_getFriends>
         }
 
         /**
@@ -231,6 +265,39 @@ export namespace auth {
          */
         public async logAnalytics(params: RequestType<typeof api_auth_pcsm_logAnalytics>): Promise<void> {
             await this.baseClient.callTypedAPI(`/pcsm/log-analytics`, {method: "POST", body: JSON.stringify(params)})
+        }
+
+        /**
+         * Respond to a friend request
+         */
+        public async respondToFriendRequest(params: RequestType<typeof api_auth_auth_respondToFriendRequest>): Promise<ResponseType<typeof api_auth_auth_respondToFriendRequest>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/friend-request/respond`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_respondToFriendRequest>
+        }
+
+        /**
+         * Search for users to start chats with
+         */
+        public async searchUsers(params: RequestType<typeof api_auth_auth_searchUsers>): Promise<ResponseType<typeof api_auth_auth_searchUsers>> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                query: params.query,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/search-users`, {query, method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_searchUsers>
+        }
+
+        /**
+         * Send a friend request
+         */
+        public async sendFriendRequest(params: RequestType<typeof api_auth_auth_sendFriendRequest>): Promise<ResponseType<typeof api_auth_auth_sendFriendRequest>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/friend-request`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_sendFriendRequest>
         }
 
         /**

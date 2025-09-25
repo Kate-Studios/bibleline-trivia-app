@@ -286,3 +286,63 @@ export const upgradeToPremium = api<void, { success: boolean }>(
     return { success: true };
   }
 );
+
+export interface PublicUser {
+  id: string;
+  username: string;
+  imageUrl?: string;
+}
+
+export interface SearchUsersRequest {
+  query?: string;
+  limit?: number;
+}
+
+export interface SearchUsersResponse {
+  users: PublicUser[];
+}
+
+// Search for users to start chats with
+export const searchUsers = api<SearchUsersRequest, SearchUsersResponse>(
+  { expose: true, method: "GET", path: "/auth/search-users", auth: true },
+  async (req) => {
+    const authData = getAuthData()!;
+    const limit = Math.min(req.limit || 20, 50); // Max 50 users
+    const query = req.query?.trim();
+    
+    console.log('Searching users for:', authData.userID, 'query:', query);
+    
+    let users: PublicUser[] = [];
+    
+    if (query && query.length > 0) {
+      // Search by username
+      const userQuery = db.query<PublicUser>`
+        SELECT id, username, image_url as "imageUrl"
+        FROM users 
+        WHERE id != ${authData.userID}
+        AND username ILIKE ${'%' + query + '%'}
+        ORDER BY username
+        LIMIT ${limit}
+      `;
+      for await (const user of userQuery) {
+        users.push(user);
+      }
+    } else {
+      // Get recent active users
+      const userQuery = db.query<PublicUser>`
+        SELECT id, username, image_url as "imageUrl"
+        FROM users 
+        WHERE id != ${authData.userID}
+        ORDER BY last_played_at DESC NULLS LAST, created_at DESC
+        LIMIT ${limit}
+      `;
+      for await (const user of userQuery) {
+        users.push(user);
+      }
+    }
+    
+    console.log('Found users:', users.length);
+    
+    return { users };
+  }
+);

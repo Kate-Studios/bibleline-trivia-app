@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { Chat, Message } from '~backend/auth/chat';
 import { MessageSquare, Users, Send, Plus, Crown, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { UserSearchModal } from '../components/UserSearchModal';
 
 export function ChatPage() {
   const { user, getAuthenticatedBackend, isSignedIn } = useAuth();
@@ -18,6 +19,7 @@ export function ChatPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isUserSearchOpen, setIsUserSearchOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<any>(null);
 
@@ -154,6 +156,17 @@ export function ChatPage() {
     }
   };
 
+  const handleChatCreated = async (chatId: string) => {
+    // Reload chats to show the new chat
+    await loadChats();
+    
+    // Find and select the new chat
+    const newChat = chats.find(c => c.id === chatId);
+    if (newChat) {
+      setSelectedChat(newChat);
+    }
+  };
+
   const getChatDisplayName = (chat: Chat) => {
     if (chat.name) return chat.name;
     
@@ -201,7 +214,12 @@ export function ChatPage() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-slate-100">
               <span>Conversations</span>
-              <Button size="sm" variant="outline" className="border-slate-600 text-slate-200 hover:bg-slate-700">
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="border-slate-600 text-slate-200 hover:bg-slate-700"
+                onClick={() => setIsUserSearchOpen(true)}
+              >
                 <Plus className="h-4 w-4" />
               </Button>
             </CardTitle>
@@ -373,6 +391,13 @@ export function ChatPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* User Search Modal */}
+      <UserSearchModal
+        isOpen={isUserSearchOpen}
+        onClose={() => setIsUserSearchOpen(false)}
+        onChatCreated={handleChatCreated}
+      />
     </div>
   );
 }
