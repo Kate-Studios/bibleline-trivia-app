@@ -97,7 +97,7 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [compoundValue, setCompoundValue] = useState<number>(0);
   const [recommendations, setRecommendations] = useState<PCMSRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [edgeFunctionsAvailable, setEdgeFunctionsAvailable] = useState(true);
+  const [edgeFunctionsAvailable, setEdgeFunctionsAvailable] = useState(false);
 
   useEffect(() => {
     if (user?.id) {
@@ -109,23 +109,43 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user?.id]);
 
+  const checkEdgeFunctionsHealth = async (): Promise<boolean> => {
+    try {
+      // Simple health check - try to call a basic function
+      const { error } = await supabase.functions.invoke('checkFeature', {
+        body: { userId: 'health-check', feature: 'test' }
+      });
+      
+      // If we get a response (even an error response), Edge Functions are working
+      return true;
+    } catch (error) {
+      console.warn('Edge Functions health check failed:', error);
+      return false;
+    }
+  };
+
   const initializeData = async () => {
     try {
       setIsLoading(true);
       
+      // Check if Edge Functions are available
+      const functionsAvailable = await checkEdgeFunctionsHealth();
+      setEdgeFunctionsAvailable(functionsAvailable);
+      
       // Try to load data from Edge Functions first
-      if (edgeFunctionsAvailable) {
+      if (functionsAvailable) {
         try {
           await Promise.all([
             refreshCompoundValueInternal(),
             refreshRecommendationsInternal()
           ]);
         } catch (error) {
-          console.warn('Edge Functions not available, falling back to local storage:', error);
+          console.warn('Edge Functions failed after health check, falling back to local storage:', error);
           setEdgeFunctionsAvailable(false);
           loadFromLocalStorage();
         }
       } else {
+        console.info('Edge Functions not available, using local storage');
         loadFromLocalStorage();
       }
     } catch (error) {
@@ -299,23 +319,32 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           });
 
-          if (error) throw error;
+          if (error) {
+            console.warn('Edge Function unlockFeature error:', error);
+            throw error;
+          }
           return true;
         } catch (error) {
           console.warn('Edge Function unlockFeature failed, using local fallback:', error);
           setEdgeFunctionsAvailable(false);
+          // Continue to local fallback
         }
       }
       
       // Local fallback
-      const unlockedFeatures = JSON.parse(
-        localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
-      );
-      if (!unlockedFeatures.includes(feature)) {
-        unlockedFeatures.push(feature);
-        localStorage.setItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`, JSON.stringify(unlockedFeatures));
+      try {
+        const unlockedFeatures = JSON.parse(
+          localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
+        );
+        if (!unlockedFeatures.includes(feature)) {
+          unlockedFeatures.push(feature);
+          localStorage.setItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`, JSON.stringify(unlockedFeatures));
+        }
+        return true;
+      } catch (storageError) {
+        console.warn('Error writing to localStorage:', storageError);
+        return false;
       }
-      return true;
     } catch (error) {
       console.error('Error unlocking feature:', error);
       return false;
@@ -335,19 +364,28 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           });
 
-          if (error) throw error;
+          if (error) {
+            console.warn('Edge Function checkFeature error:', error);
+            throw error;
+          }
           return data?.unlocked || false;
         } catch (error) {
           console.warn('Edge Function checkFeature failed, using local fallback:', error);
           setEdgeFunctionsAvailable(false);
+          // Continue to local fallback
         }
       }
       
       // Local fallback
-      const unlockedFeatures = JSON.parse(
-        localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
-      );
-      return unlockedFeatures.includes(feature);
+      try {
+        const unlockedFeatures = JSON.parse(
+          localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
+        );
+        return unlockedFeatures.includes(feature);
+      } catch (storageError) {
+        console.warn('Error reading from localStorage:', storageError);
+        return false;
+      }
     } catch (error) {
       console.error('Error checking feature:', error);
       return false;

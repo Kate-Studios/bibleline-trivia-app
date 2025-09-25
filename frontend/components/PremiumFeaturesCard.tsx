@@ -98,7 +98,7 @@ export function PremiumFeaturesCard() {
 
   const checkUnlockedFeatures = async () => {
     try {
-      const checks = await Promise.all(
+      const checks = await Promise.allSettled(
         PREMIUM_FEATURES.map(async (feature) => {
           try {
             const isUnlocked = await checkFeatureUnlocked(feature.id);
@@ -111,7 +111,13 @@ export function PremiumFeaturesCard() {
       );
       
       const unlocked = new Set(
-        checks.filter(check => check.unlocked).map(check => check.id)
+        checks
+          .filter((result): result is PromiseFulfilledResult<{id: string, unlocked: boolean}> => 
+            result.status === 'fulfilled'
+          )
+          .map(result => result.value)
+          .filter(check => check.unlocked)
+          .map(check => check.id)
       );
       setUnlockedFeatures(unlocked);
       setFeaturesChecked(true);
@@ -146,15 +152,15 @@ export function PremiumFeaturesCard() {
       } else {
         toast({
           title: "Unlock Failed",
-          description: "There was an error unlocking this feature. Please try again.",
+          description: "There was an error unlocking this feature. The feature unlock may still work locally.",
           variant: "destructive"
         });
       }
     } catch (error) {
       console.error('Error unlocking feature:', error);
       toast({
-        title: "Unlock Failed", 
-        description: "There was an error unlocking this feature. Please try again.",
+        title: "Network Error", 
+        description: "Unable to connect to servers. Your progress is saved locally.",
         variant: "destructive"
       });
     } finally {
