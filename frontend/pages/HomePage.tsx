@@ -2,17 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
-import { RecommendationsCard } from '../components/RecommendationsCard';
-import { CompoundValueCard } from '../components/CompoundValueCard';
-import { ErrorDemoButton } from '../components/ErrorDemoButton';
-import { DebugPanel } from '../components/DebugPanel';
 
 export function HomePage() {
-  const { isSignedIn, isLoading } = useAuth();
+  const { user, loading } = useAuth();
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="text-center">
@@ -25,8 +21,6 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
-      <ErrorDemoButton />
-      <DebugPanel />
       {/* Hero Section */}
       <div className="text-center space-y-6">
         <div className="space-y-4">
@@ -38,7 +32,7 @@ export function HomePage() {
           </p>
         </div>
         
-        {isSignedIn ? (
+        {user ? (
           <Link to="/game">
             <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
               <Zap className="mr-2 h-5 w-5" />
@@ -47,12 +41,12 @@ export function HomePage() {
           </Link>
         ) : (
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/sign-up">
+            <Link to="/auth/signup">
               <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
                 Get Started
               </Button>
             </Link>
-            <Link to="/sign-in">
+            <Link to="/auth/signin">
               <Button variant="outline" size="lg" className="text-lg px-8 py-6 border-slate-600 text-slate-200 hover:bg-slate-700">
                 Login
               </Button>
@@ -62,10 +56,9 @@ export function HomePage() {
       </div>
 
       {/* PCSM Dashboard for signed-in users */}
-      {isSignedIn && (
-        <div className="grid md:grid-cols-2 gap-6">
-          <CompoundValueCard />
-          <RecommendationsCard />
+      {user && (
+        <div className="text-center">
+          <p className="text-slate-300">Welcome back! Ready to test your Biblical knowledge?</p>
         </div>
       )}
 
@@ -187,13 +180,13 @@ export function HomePage() {
       </div>
 
       {/* CTA Section */}
-      {!isSignedIn && (
+      {!user && (
         <div className="bg-slate-800 border border-slate-700 rounded-lg p-8 text-center space-y-4">
           <h2 className="text-2xl font-bold text-slate-100">Ready to Test Your Scripture Knowledge?</h2>
           <p className="text-slate-300 max-w-lg mx-auto">
             Join thousands of believers strengthening their faith through interactive Bible trivia.
           </p>
-          <Link to="/sign-up">
+          <Link to="/auth/signup">
             <Button size="lg" className="text-lg px-8 py-6 bg-sky-600 hover:bg-sky-500 text-white">
               Create Your Account
             </Button>
