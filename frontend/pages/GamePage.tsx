@@ -5,14 +5,12 @@ import { useGameSession } from '../hooks/useGameSession';
 import { GameSetup } from '../components/game/GameSetup';
 import { QuestionCard } from '../components/game/QuestionCard';
 import { useAuth } from '../contexts/SupabaseAuthContext';
-import { usePCMS } from '../contexts/PCMSContext';
 
 type GameState = 'setup' | 'playing';
 
 export function GamePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { trackActivity, logAnalytics } = usePCMS();
   const [gameState, setGameState] = useState<GameState>('setup');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gameStartTime, setGameStartTime] = useState<Date | null>(null);
@@ -40,20 +38,13 @@ export function GamePage() {
       setGameState('playing');
       setGameStartTime(new Date());
       
-      // Track game start activity (don't block on this)
-      trackActivity('game_started', `${options.questionCount}-${options.difficulty}-${options.category}`)
-        .catch(error => console.error('Failed to track activity:', error));
-      
-      // Log analytics for game start (don't block on this)
-      logAnalytics(
-        { event: 'game_started' },
-        { 
-          questionCount: options.questionCount,
-          difficulty: options.difficulty,
-          category: options.category,
-          timestamp: new Date().toISOString()
-        }
-      ).catch(error => console.error('Failed to log analytics:', error));
+      // Log game start (analytics removed for Supabase version)
+      console.log('Game started:', {
+        questionCount: options.questionCount,
+        difficulty: options.difficulty,
+        category: options.category,
+        timestamp: new Date().toISOString()
+      });
     } catch (error) {
       console.error('Failed to start game:', error);
       // Error handling is done in the hook
