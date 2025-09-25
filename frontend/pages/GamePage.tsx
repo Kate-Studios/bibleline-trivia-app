@@ -59,45 +59,29 @@ export function GamePage() {
       console.log('Submitting answer:', answer);
       const response = await submitAnswer(currentQuestion.id, answer);
 
-      // Track correct/incorrect answers (don't block on this)
-      if (response.isCorrect) {
-        trackActivity('correct_answer', `${currentQuestion.id}`)
-          .catch(error => console.error('Failed to track activity:', error));
-      }
-
-      // Move to next question or finish game
-      if (response.isGameComplete) {
-        // Track game completion (don't block on this)
-        trackActivity('game_completed', `score-${response.finalScore || 0}`)
-          .catch(error => console.error('Failed to track activity:', error));
-        
+      // Check if this is the last question
+      const currentIndex = session.currentQuestionIndex;
+      const totalQuestions = session.questions.length;
+      const isLastQuestion = (currentIndex + 1) >= totalQuestions;
+      
+      if (isLastQuestion) {
         // Calculate game duration
         const gameDuration = gameStartTime ? 
           Math.round((new Date().getTime() - gameStartTime.getTime()) / 1000) : 0;
         
-        // Log comprehensive game analytics (don't block on this)
-        logAnalytics(
-          { event: 'game_completed' },
-          { 
-            finalScore: response.finalScore || 0,
-            totalQuestions: session.questions.length,
-            accuracy: session.questions.length > 0 ? (response.finalScore || 0) / session.questions.length : 0,
-            totalXP: response.newTotalXP,
-            gameDuration,
-            timestamp: new Date().toISOString()
-          }
-        ).catch(error => console.error('Failed to log analytics:', error));
-
+        // Navigate to results page
         navigate('/results', {
           state: {
-            score: response.finalScore || 0,
-            totalQuestions: session.questions.length,
+            score: session.score + (response.isCorrect ? 1 : 0),
+            totalQuestions: totalQuestions,
             totalXP: response.newTotalXP,
-            gameType: 'mixed', // You might want to track this better
-            difficulty: 'mixed'
+            gameType: 'trivia',
+            difficulty: 'mixed',
+            duration: gameDuration
           }
         });
       } else {
+        // Move to next question
         nextQuestion();
       }
     } catch (error) {

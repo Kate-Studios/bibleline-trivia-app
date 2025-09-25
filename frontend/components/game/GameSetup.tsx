@@ -2,25 +2,26 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
 import { Zap } from 'lucide-react';
 
 interface GameSetupProps {
   onStartGame: (options: {
-    gameType: QuestionType | 'all';
-    difficulty: QuestionDifficulty | 'all';
+    gameType: string | 'all';
+    difficulty: 'easy' | 'medium' | 'hard' | 'all';
     questionCount: number;
+    category?: string;
   }) => void;
   isLoading: boolean;
 }
 
 export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
-  const [gameType, setGameType] = useState<QuestionType | 'all'>('all');
-  const [difficulty, setDifficulty] = useState<QuestionDifficulty | 'all'>('all');
+  const [gameType, setGameType] = useState<string | 'all'>('all');
+  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all'>('all');
   const [questionCount, setQuestionCount] = useState(10);
+  const [category, setCategory] = useState<string>('Old Testament');
 
   const handleStartGame = () => {
-    onStartGame({ gameType, difficulty, questionCount });
+    onStartGame({ gameType, difficulty, questionCount, category });
   };
 
   return (
@@ -39,31 +40,42 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
           <div className="grid md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-200">Game Type</label>
-              <Select value={gameType} onValueChange={(value: QuestionType | 'all') => setGameType(value)}>
+              <Select value={gameType} onValueChange={(value: string) => setGameType(value as string | 'all')}>
                 <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-700 border-slate-600">
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
-                  <SelectItem value="true_false">True/False</SelectItem>
-                  <SelectItem value="fill_blank">Fill in the Blank</SelectItem>
-                  <SelectItem value="timed_challenge">Timed Challenge</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-200">Category</label>
+              <Select value={category} onValueChange={(value: string) => setCategory(value)}>
+                <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-700 border-slate-600">
+                  <SelectItem value="Old Testament">Old Testament</SelectItem>
+                  <SelectItem value="New Testament">New Testament</SelectItem>
+                  <SelectItem value="Bible Knowledge">Bible Knowledge</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-200">Difficulty</label>
-              <Select value={difficulty} onValueChange={(value: QuestionDifficulty | 'all') => setDifficulty(value)}>
+              <Select value={difficulty} onValueChange={(value: string) => setDifficulty(value as 'easy' | 'medium' | 'hard' | 'all')}>
                 <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-700 border-slate-600">
                   <SelectItem value="all">All Difficulties</SelectItem>
-                  <SelectItem value="beginner">Beginner</SelectItem>
-                  <SelectItem value="intermediate">Intermediate</SelectItem>
-                  <SelectItem value="advanced">Advanced</SelectItem>
+                  <SelectItem value="easy">Easy</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="hard">Hard</SelectItem>
                 </SelectContent>
               </Select>
             </div>

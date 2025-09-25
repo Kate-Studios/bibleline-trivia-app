@@ -21,9 +21,6 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
-      {/* Temporary test component - remove after fixing */}
-      <SupabaseTest />
-      
       {/* Hero Section */}
       <div className="text-center space-y-6">
         <div className="space-y-4">

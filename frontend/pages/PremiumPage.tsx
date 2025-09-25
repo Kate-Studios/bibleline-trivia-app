@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,23 +6,63 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Crown, Check, Users, Trophy, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
 
 export function PremiumPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isUpgrading, setIsUpgrading] = useState(false);
+  const [isPremium, setIsPremium] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkPremiumStatus = async () => {
+      if (!user) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('is_premium')
+          .eq('id', user.id)
+          .single();
+          
+        if (error) {
+          console.error('Error checking premium status:', error);
+        } else {
+          setIsPremium(data?.is_premium || false);
+        }
+      } catch (error) {
+        console.error('Failed to check premium status:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkPremiumStatus();
+  }, [user]);
 
   const handleUpgrade = async () => {
     if (!user) return;
 
     setIsUpgrading(true);
     try {
-      await backend.auth.upgradeToPremium();
-      await refreshUser();
+      // Update user to premium in Supabase
+      const { error } = await supabase
+        .from('users')
+        .update({ is_premium: true })
+        .eq('id', user.id);
+
+      if (error) {
+        throw error;
+      }
+
       toast({
         title: "Welcome to Premium!",
         description: "You now have access to all premium features.",
       });
+
+      // Refresh the page to show premium status
+      window.location.reload();
     } catch (error) {
       console.error('Failed to upgrade:', error);
       toast({
@@ -58,7 +98,16 @@ export function PremiumPage() {
     }
   ];
 
-  if (user?.isPremium) {
+  if (loading) {
+    return (
+      <div className="text-center text-slate-400 py-12">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
+        <p>Loading premium status...</p>
+      </div>
+    );
+  }
+
+  if (isPremium) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="text-center space-y-4">
@@ -75,7 +124,6 @@ export function PremiumPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <CompoundValueCard />
           <div className="space-y-6">
             {premiumFeatures.map((feature, index) => {
               const Icon = feature.icon;
@@ -96,8 +144,6 @@ export function PremiumPage() {
             })}
           </div>
         </div>
-
-        <PremiumFeaturesCard />
 
         <Card className="bg-slate-800 border-slate-700">
           <CardContent className="p-8 text-center space-y-4">
@@ -167,7 +213,6 @@ export function PremiumPage() {
 
       <div className="space-y-6">
         <div className="grid md:grid-cols-3 gap-6">
-          <CompoundValueCard />
           <div className="md:col-span-2 grid md:grid-cols-2 gap-6">
             {premiumFeatures.map((feature, index) => {
               const Icon = feature.icon;
@@ -188,7 +233,7 @@ export function PremiumPage() {
           </div>
         </div>
 
-        <PremiumFeaturesCard />
+
       </div>
 
       <Card className="bg-slate-800 border-slate-700">
