@@ -312,54 +312,67 @@ export const searchUsers = api<SearchUsersRequest, SearchUsersResponse>(
     
     console.log('Searching friends for:', authData.userID, 'query:', query);
     
-    let users: PublicUser[] = [];
-    
-    if (query && query.length > 0) {
-      // Search friends by username - simplified approach
-      const userQuery = db.query`
-        SELECT u.id, u.username, u.image_url as "imageUrl"
-        FROM users u
-        JOIN friends f ON (
-          (f.user_id = ${authData.userID} AND f.friend_id = u.id) OR
-          (f.user_id = u.id AND f.friend_id = ${authData.userID})
-        )
-        WHERE f.status = 'accepted'
-        AND u.username ILIKE ${'%' + query + '%'}
-        ORDER BY u.username
-        LIMIT ${limit}
+    try {
+      // First get the friend IDs from the database
+      const friendIds: string[] = [];
+      const friendQuery = db.query<{friend_id: string, user_id: string}>`
+        SELECT user_id, friend_id FROM friends 
+        WHERE (user_id = ${authData.userID} OR friend_id = ${authData.userID})
+        AND status = 'accepted'
       `;
-      for await (const user of userQuery) {
-        users.push({
-          id: user.id,
-          username: user.username,
-          imageUrl: user.imageUrl
-        });
+      
+      for await (const rel of friendQuery) {
+        if (rel.user_id === authData.userID) {
+          friendIds.push(rel.friend_id);
+        } else {
+          friendIds.push(rel.user_id);
+        }
       }
-    } else {
-      // Get all friends - simplified approach
-      const userQuery = db.query`
-        SELECT u.id, u.username, u.image_url as "imageUrl"
-        FROM users u
-        JOIN friends f ON (
-          (f.user_id = ${authData.userID} AND f.friend_id = u.id) OR
-          (f.user_id = u.id AND f.friend_id = ${authData.userID})
-        )
-        WHERE f.status = 'accepted'
-        ORDER BY u.username
-        LIMIT ${limit}
-      `;
-      for await (const user of userQuery) {
-        users.push({
-          id: user.id,
-          username: user.username,
-          imageUrl: user.imageUrl
-        });
+      
+      if (friendIds.length === 0) {
+        console.log('No friends found');
+        return { users: [] };
       }
+      
+      // Get friend details from Clerk
+      const users: PublicUser[] = [];
+      for (const friendId of friendIds) {
+        try {
+          const clerkUser = await clerkClient.users.getUser(friendId);
+          
+          const username = clerkUser.username || 
+                          clerkUser.firstName || 
+                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
+                          'Anonymous';
+          
+          // Apply search filter if provided
+          if (query && !username.toLowerCase().includes(query.toLowerCase())) {
+            continue;
+          }
+          
+          users.push({
+            id: clerkUser.id,
+            username: username,
+            imageUrl: clerkUser.imageUrl || undefined
+          });
+          
+          if (users.length >= limit) break;
+        } catch (error) {
+          console.warn('Could not fetch friend details from Clerk:', friendId, error);
+          // Continue with other friends
+        }
+      }
+      
+      // Sort by username
+      users.sort((a, b) => a.username.localeCompare(b.username));
+      
+      console.log('Found friends:', users.length);
+      
+      return { users };
+    } catch (error: any) {
+      console.error('Error searching friends:', error);
+      throw APIError.internal("Failed to search friends", new Error(error.message));
     }
-    
-    console.log('Found friends:', users.length);
-    
-    return { users };
   }
 );
 
@@ -378,48 +391,55 @@ export const findUsers = api<FindUsersRequest, SearchUsersResponse>(
     
     console.log('Finding users for:', authData.userID, 'query:', query);
     
-    let users: PublicUser[] = [];
-    
-    if (query && query.length > 0) {
-      // Search by username, excluding current user and existing friends/requests
-      const userQuery = db.query<PublicUser>`
-        SELECT u.id, u.username, u.image_url as "imageUrl"
-        FROM users u
-        WHERE u.id != ${authData.userID}
-        AND u.username ILIKE ${'%' + query + '%'}
-        AND NOT EXISTS (
-          SELECT 1 FROM friends f 
-          WHERE (f.user_id = ${authData.userID} AND f.friend_id = u.id)
-          OR (f.user_id = u.id AND f.friend_id = ${authData.userID})
-        )
-        ORDER BY u.username
-        LIMIT ${limit}
+    try {
+      // Get users from Clerk
+      const clerkUsers = await clerkClient.users.getUserList({
+        limit: limit,
+        query: query || undefined,
+      });
+      
+      // Get existing friend relationships to exclude them
+      const existingRelationships = new Set<string>();
+      const friendQuery = db.query<{friend_id: string, user_id: string}>`
+        SELECT user_id, friend_id FROM friends 
+        WHERE (user_id = ${authData.userID} OR friend_id = ${authData.userID})
       `;
-      for await (const user of userQuery) {
-        users.push(user);
+      
+      for await (const rel of friendQuery) {
+        if (rel.user_id === authData.userID) {
+          existingRelationships.add(rel.friend_id);
+        } else {
+          existingRelationships.add(rel.user_id);
+        }
       }
-    } else {
-      // Get recent active users who aren't friends yet
-      const userQuery = db.query<PublicUser>`
-        SELECT u.id, u.username, u.image_url as "imageUrl"
-        FROM users u
-        WHERE u.id != ${authData.userID}
-        AND NOT EXISTS (
-          SELECT 1 FROM friends f 
-          WHERE (f.user_id = ${authData.userID} AND f.friend_id = u.id)
-          OR (f.user_id = u.id AND f.friend_id = ${authData.userID})
-        )
-        ORDER BY u.last_played_at DESC NULLS LAST, u.created_at DESC
-        LIMIT ${limit}
-      `;
-      for await (const user of userQuery) {
-        users.push(user);
+      
+      // Filter and format the results
+      const users: PublicUser[] = [];
+      for (const clerkUser of clerkUsers.data) {
+        // Skip current user and existing friends
+        if (clerkUser.id === authData.userID || existingRelationships.has(clerkUser.id)) {
+          continue;
+        }
+        
+        const username = clerkUser.username || 
+                        clerkUser.firstName || 
+                        clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
+                        'Anonymous';
+        
+        users.push({
+          id: clerkUser.id,
+          username: username,
+          imageUrl: clerkUser.imageUrl || undefined
+        });
       }
+      
+      console.log('Found potential friends from Clerk:', users.length);
+      
+      return { users };
+    } catch (error: any) {
+      console.error('Error searching Clerk users:', error);
+      throw APIError.internal("Failed to search users", new Error(error.message));
     }
-    
-    console.log('Found potential friends:', users.length);
-    
-    return { users };
   }
 );
 
@@ -531,88 +551,104 @@ export const getFriends = api<void, GetFriendsResponse>(
     
     console.log('Getting friends for user:', authData.userID);
     
-    // Get accepted friends (bidirectional)
-    const friendsQuery = db.query`
-      SELECT DISTINCT 
-        CASE 
-          WHEN f.user_id = ${authData.userID} THEN u2.id
-          ELSE u1.id
-        END as id,
-        CASE 
-          WHEN f.user_id = ${authData.userID} THEN u2.username
-          ELSE u1.username
-        END as username,
-        CASE 
-          WHEN f.user_id = ${authData.userID} THEN u2.image_url
-          ELSE u1.image_url
-        END as "imageUrl",
-        f.status,
-        f.requested_at as "requestedAt",
-        f.responded_at as "respondedAt"
-      FROM friends f
-      JOIN users u1 ON f.user_id = u1.id
-      JOIN users u2 ON f.friend_id = u2.id
-      WHERE (f.user_id = ${authData.userID} OR f.friend_id = ${authData.userID})
-      AND f.status = 'accepted'
-    `;
-    
-    // Get pending requests sent TO this user
-    const pendingRequestsQuery = db.query`
-      SELECT f.id, u.id, u.username, u.image_url as "imageUrl", f.status, 
-             f.requested_at as "requestedAt", f.responded_at as "respondedAt"
-      FROM friends f
-      JOIN users u ON f.user_id = u.id
-      WHERE f.friend_id = ${authData.userID} AND f.status = 'pending'
-    `;
-    
-    // Get pending requests sent BY this user
-    const sentRequestsQuery = db.query`
-      SELECT f.id, u.id, u.username, u.image_url as "imageUrl", f.status,
-             f.requested_at as "requestedAt", f.responded_at as "respondedAt"
-      FROM friends f
-      JOIN users u ON f.friend_id = u.id
-      WHERE f.user_id = ${authData.userID} AND f.status = 'pending'
-    `;
-    
-    const friends: Friend[] = [];
-    const pendingRequests: Friend[] = [];
-    const sentRequests: Friend[] = [];
-    
-    for await (const friend of friendsQuery) {
-      friends.push({
-        id: friend.id,
-        username: friend.username,
-        imageUrl: friend.imageUrl,
-        status: friend.status,
-        requestedAt: friend.requestedAt,
-        respondedAt: friend.respondedAt
-      });
+    try {
+      // Get accepted friends
+      const acceptedFriendsQuery = db.query<{id: number, user_id: string, friend_id: string, requested_at: Date, responded_at: Date}>`
+        SELECT id, user_id, friend_id, requested_at, responded_at
+        FROM friends 
+        WHERE (user_id = ${authData.userID} OR friend_id = ${authData.userID})
+        AND status = 'accepted'
+      `;
+      
+      // Get pending requests sent TO this user
+      const pendingRequestsQuery = db.query<{id: number, user_id: string, requested_at: Date}>`
+        SELECT id, user_id, requested_at
+        FROM friends 
+        WHERE friend_id = ${authData.userID} AND status = 'pending'
+      `;
+      
+      // Get pending requests sent BY this user
+      const sentRequestsQuery = db.query<{id: number, friend_id: string, requested_at: Date}>`
+        SELECT id, friend_id, requested_at
+        FROM friends 
+        WHERE user_id = ${authData.userID} AND status = 'pending'
+      `;
+      
+      const friends: Friend[] = [];
+      const pendingRequests: Friend[] = [];
+      const sentRequests: Friend[] = [];
+      
+      // Process accepted friends
+      for await (const rel of acceptedFriendsQuery) {
+        const friendId = rel.user_id === authData.userID ? rel.friend_id : rel.user_id;
+        try {
+          const clerkUser = await clerkClient.users.getUser(friendId);
+          const username = clerkUser.username || 
+                          clerkUser.firstName || 
+                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
+                          'Anonymous';
+          
+          friends.push({
+            id: friendId,
+            username: username,
+            imageUrl: clerkUser.imageUrl || undefined,
+            status: 'accepted',
+            requestedAt: rel.requested_at,
+            respondedAt: rel.responded_at
+          });
+        } catch (error) {
+          console.warn('Could not fetch friend details from Clerk:', friendId);
+        }
+      }
+      
+      // Process pending requests (TO user)
+      for await (const request of pendingRequestsQuery) {
+        try {
+          const clerkUser = await clerkClient.users.getUser(request.user_id);
+          const username = clerkUser.username || 
+                          clerkUser.firstName || 
+                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
+                          'Anonymous';
+          
+          pendingRequests.push({
+            id: request.id.toString(),
+            username: username,
+            imageUrl: clerkUser.imageUrl || undefined,
+            status: 'pending',
+            requestedAt: request.requested_at
+          });
+        } catch (error) {
+          console.warn('Could not fetch user details from Clerk:', request.user_id);
+        }
+      }
+      
+      // Process sent requests (BY user)
+      for await (const request of sentRequestsQuery) {
+        try {
+          const clerkUser = await clerkClient.users.getUser(request.friend_id);
+          const username = clerkUser.username || 
+                          clerkUser.firstName || 
+                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
+                          'Anonymous';
+          
+          sentRequests.push({
+            id: request.id.toString(),
+            username: username,
+            imageUrl: clerkUser.imageUrl || undefined,
+            status: 'pending',
+            requestedAt: request.requested_at
+          });
+        } catch (error) {
+          console.warn('Could not fetch user details from Clerk:', request.friend_id);
+        }
+      }
+      
+      console.log('Found friends:', friends.length, 'pending:', pendingRequests.length, 'sent:', sentRequests.length);
+      
+      return { friends, pendingRequests, sentRequests };
+    } catch (error: any) {
+      console.error('Error getting friends:', error);
+      throw APIError.internal("Failed to get friends", new Error(error.message));
     }
-    
-    for await (const request of pendingRequestsQuery) {
-      pendingRequests.push({
-        id: request.id.toString(),
-        username: request.username,
-        imageUrl: request.imageUrl,
-        status: request.status,
-        requestedAt: request.requestedAt,
-        respondedAt: request.respondedAt
-      });
-    }
-    
-    for await (const request of sentRequestsQuery) {
-      sentRequests.push({
-        id: request.id.toString(),
-        username: request.username,
-        imageUrl: request.imageUrl,
-        status: request.status,
-        requestedAt: request.requestedAt,
-        respondedAt: request.respondedAt
-      });
-    }
-    
-    console.log('Found friends:', friends.length, 'pending:', pendingRequests.length, 'sent:', sentRequests.length);
-    
-    return { friends, pendingRequests, sentRequests };
   }
 );
