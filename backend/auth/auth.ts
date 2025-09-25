@@ -1,4 +1,4 @@
-import { api, APIError, Header, Gateway } from "encore.dev/api";
+import { api, APIError, Header, Gateway, Query } from "encore.dev/api";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { authHandler } from "encore.dev/auth";
 import { getAuthData } from "~encore/auth";
@@ -294,8 +294,8 @@ export interface PublicUser {
 }
 
 export interface SearchUsersRequest {
-  query?: string;
-  limit?: number;
+  query?: Query<string>;
+  limit?: Query<number>;
 }
 
 export interface SearchUsersResponse {
