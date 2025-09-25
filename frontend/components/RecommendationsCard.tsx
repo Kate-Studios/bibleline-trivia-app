@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BookOpen, Brain, Star, Lightbulb } from 'lucide-react';
 import { usePCMS } from '../contexts/PCMSContext';
-import type { PCMSRecommendation } from '../sdk/pcsm-web';
+import type { PCMSRecommendation } from '../contexts/PCMSContext';
 
 export function RecommendationsCard() {
   const { recommendations, refreshRecommendations, isLoading, trackActivity } = usePCMS();

@@ -83,18 +83,30 @@ const PREMIUM_FEATURES: PremiumFeature[] = [
 ];
 
 export function PremiumFeaturesCard() {
-  const { compoundValue, unlockFeature, checkFeatureUnlocked } = usePCMS();
+  const { compoundValue, unlockFeature, checkFeatureUnlocked, isLoading: pcmsLoading } = usePCMS();
   const { toast } = useToast();
   const [unlockedFeatures, setUnlockedFeatures] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState<Set<string>>(new Set());
+  const [featuresChecked, setFeaturesChecked] = useState(false);
 
   useEffect(() => {
-    // Check which features are already unlocked
-    const checkUnlockedFeatures = async () => {
+    // Only check features after PCSM has finished loading
+    if (!pcmsLoading && !featuresChecked) {
+      checkUnlockedFeatures();
+    }
+  }, [pcmsLoading, featuresChecked]);
+
+  const checkUnlockedFeatures = async () => {
+    try {
       const checks = await Promise.all(
         PREMIUM_FEATURES.map(async (feature) => {
-          const isUnlocked = await checkFeatureUnlocked(feature.id);
-          return { id: feature.id, unlocked: isUnlocked };
+          try {
+            const isUnlocked = await checkFeatureUnlocked(feature.id);
+            return { id: feature.id, unlocked: isUnlocked };
+          } catch (error) {
+            console.warn(`Failed to check feature ${feature.id}:`, error);
+            return { id: feature.id, unlocked: false };
+          }
         })
       );
       
@@ -102,10 +114,13 @@ export function PremiumFeaturesCard() {
         checks.filter(check => check.unlocked).map(check => check.id)
       );
       setUnlockedFeatures(unlocked);
-    };
-
-    checkUnlockedFeatures();
-  }, [checkFeatureUnlocked]);
+      setFeaturesChecked(true);
+    } catch (error) {
+      console.error('Error checking unlocked features:', error);
+      // Set as checked anyway to prevent infinite retries
+      setFeaturesChecked(true);
+    }
+  };
 
   const handleUnlockFeature = async (feature: PremiumFeature) => {
     if (compoundValue < feature.requiredValue) {
@@ -138,7 +153,7 @@ export function PremiumFeaturesCard() {
     } catch (error) {
       console.error('Error unlocking feature:', error);
       toast({
-        title: "Unlock Failed",
+        title: "Unlock Failed", 
         description: "There was an error unlocking this feature. Please try again.",
         variant: "destructive"
       });
@@ -189,82 +204,101 @@ export function PremiumFeaturesCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {PREMIUM_FEATURES.map((feature) => {
-          const isUnlocked = unlockedFeatures.has(feature.id);
-          const canUnlock = compoundValue >= feature.requiredValue;
-          const isUnlocking = isLoading.has(feature.id);
-
-          return (
-            <div
-              key={feature.id}
-              className={`p-4 rounded-lg border transition-all ${
-                isUnlocked 
-                  ? 'bg-green-900/20 border-green-700' 
-                  : canUnlock
-                  ? 'bg-slate-700 border-slate-600 hover:bg-slate-650'
-                  : 'bg-slate-700/50 border-slate-600/50'
-              }`}
-            >
-              <div className="flex items-start gap-4">
-                <div className="text-2xl">{feature.icon}</div>
-                <div className="flex-1 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className={`font-medium ${isUnlocked ? 'text-green-400' : 'text-slate-200'}`}>
-                      {feature.name}
-                    </h3>
-                    <Badge 
-                      variant="outline" 
-                      className={`text-xs ${getCategoryColor(feature.category)} capitalize`}
-                    >
-                      {getCategoryIcon(feature.category)}
-                      <span className="ml-1">{feature.category}</span>
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-slate-400">
-                    {feature.description}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm">
-                      <span className="text-slate-400">Required: </span>
-                      <span className={`font-medium ${canUnlock ? 'text-green-400' : 'text-red-400'}`}>
-                        {feature.requiredValue.toLocaleString()} points
-                      </span>
+        {!featuresChecked && pcmsLoading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="animate-pulse">
+                <div className="p-4 rounded-lg border border-slate-600 bg-slate-700/50">
+                  <div className="flex items-start gap-4">
+                    <div className="w-8 h-8 bg-slate-600 rounded"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-slate-600 rounded w-3/4"></div>
+                      <div className="h-3 bg-slate-600 rounded w-1/2"></div>
+                      <div className="h-8 bg-slate-600 rounded w-20"></div>
                     </div>
-                    {isUnlocked ? (
-                      <div className="flex items-center gap-1 text-green-400">
-                        <Unlock className="h-4 w-4" />
-                        <span className="text-sm font-medium">Unlocked</span>
-                      </div>
-                    ) : (
-                      <Button
-                        onClick={() => handleUnlockFeature(feature)}
-                        disabled={!canUnlock || isUnlocking}
-                        size="sm"
-                        className={
-                          canUnlock 
-                            ? "bg-sky-600 hover:bg-sky-500 text-white"
-                            : "bg-slate-600 text-slate-400 cursor-not-allowed"
-                        }
-                      >
-                        {isUnlocking ? (
-                          <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Unlocking...
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="h-4 w-4 mr-1" />
-                            {canUnlock ? 'Unlock' : 'Locked'}
-                          </>
-                        )}
-                      </Button>
-                    )}
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        ) : (
+          PREMIUM_FEATURES.map((feature) => {
+            const isUnlocked = unlockedFeatures.has(feature.id);
+            const canUnlock = compoundValue >= feature.requiredValue;
+            const isUnlocking = isLoading.has(feature.id);
+
+            return (
+              <div
+                key={feature.id}
+                className={`p-4 rounded-lg border transition-all ${
+                  isUnlocked 
+                    ? 'bg-green-900/20 border-green-700' 
+                    : canUnlock
+                    ? 'bg-slate-700 border-slate-600 hover:bg-slate-650'
+                    : 'bg-slate-700/50 border-slate-600/50'
+                }`}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="text-2xl">{feature.icon}</div>
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className={`font-medium ${isUnlocked ? 'text-green-400' : 'text-slate-200'}`}>
+                        {feature.name}
+                      </h3>
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${getCategoryColor(feature.category)} capitalize`}
+                      >
+                        {getCategoryIcon(feature.category)}
+                        <span className="ml-1">{feature.category}</span>
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-slate-400">
+                      {feature.description}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm">
+                        <span className="text-slate-400">Required: </span>
+                        <span className={`font-medium ${canUnlock ? 'text-green-400' : 'text-red-400'}`}>
+                          {feature.requiredValue.toLocaleString()} points
+                        </span>
+                      </div>
+                      {isUnlocked ? (
+                        <div className="flex items-center gap-1 text-green-400">
+                          <Unlock className="h-4 w-4" />
+                          <span className="text-sm font-medium">Unlocked</span>
+                        </div>
+                      ) : (
+                        <Button
+                          onClick={() => handleUnlockFeature(feature)}
+                          disabled={!canUnlock || isUnlocking}
+                          size="sm"
+                          className={
+                            canUnlock 
+                              ? "bg-sky-600 hover:bg-sky-500 text-white"
+                              : "bg-slate-600 text-slate-400 cursor-not-allowed"
+                          }
+                        >
+                          {isUnlocking ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                              Unlocking...
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-4 w-4 mr-1" />
+                              {canUnlock ? 'Unlock' : 'Locked'}
+                            </>
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
       </CardContent>
     </Card>
   );
