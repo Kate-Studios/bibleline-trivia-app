@@ -37,11 +37,12 @@ export interface GetBadgesResponse {
 
 // Retrieves all badges and user's unlocked badges.
 export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
-  { expose: true, method: "GET", path: "/badges", auth: true },
+  { expose: true, method: "GET", path: "/badges", auth: false },
   async (req) => {
-    const currentUser = getAuthData()!;
+    // For now, return all badges but empty user badges when not authenticated
+    // TODO: Implement proper Supabase authentication integration;
 
-    console.log('Getting badges for user:', currentUser.userID, 'Request:', req);
+    console.log('Getting badges, Request:', req);
 
     try {
       // Auto-seed badges if none exist
@@ -77,39 +78,9 @@ export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
 
       const allBadges = await db.rawQueryAll<Badge>(badgesQuery, ...params);
 
-      const userBadgesResult = await db.query`
-        SELECT 
-          ub.badge_id as "badgeId", 
-          ub.user_id as "userId", 
-          ub.unlocked_at as "unlockedAt",
-          b.id, 
-          b.name, 
-          b.description, 
-          b.rarity, 
-          b.unlock_condition as "unlockCondition", 
-          b.is_premium_exclusive as "isPremiumExclusive"
-        FROM user_badges ub
-        JOIN badges b ON ub.badge_id = b.id
-        WHERE ub.user_id = ${currentUser.userID}
-        ORDER BY ub.unlocked_at DESC
-      `;
-      
+      // For now, return empty user badges since we don't have Supabase auth integration
+      // TODO: Integrate with Supabase auth to get actual user badges
       const userBadges: UserBadge[] = [];
-      for await (const row of userBadgesResult) {
-          userBadges.push({
-              badgeId: row.badgeId,
-              userId: row.userId,
-              unlockedAt: row.unlockedAt,
-              badge: {
-                  id: row.id,
-                  name: row.name,
-                  description: row.description,
-                  rarity: row.rarity as BadgeRarity,
-                  unlockCondition: row.unlockCondition,
-                  isPremiumExclusive: row.isPremiumExclusive,
-              }
-          });
-      }
 
       console.log('Badges retrieved:', { totalBadges: allBadges.length, userBadges: userBadges.length });
 
