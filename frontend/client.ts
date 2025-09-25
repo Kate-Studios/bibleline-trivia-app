@@ -116,6 +116,14 @@ import {
     getMessages as api_auth_chat_getMessages,
     sendMessage as api_auth_chat_sendMessage
 } from "~backend/auth/chat";
+import {
+    checkFeature as api_auth_pcsm_checkFeature,
+    getCompoundValue as api_auth_pcsm_getCompoundValue,
+    getRecommendations as api_auth_pcsm_getRecommendations,
+    logAnalytics as api_auth_pcsm_logAnalytics,
+    trackActivity as api_auth_pcsm_trackActivity,
+    unlockFeature as api_auth_pcsm_unlockFeature
+} from "~backend/auth/pcsm";
 
 export namespace auth {
 
@@ -125,12 +133,18 @@ export namespace auth {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.chatStream = this.chatStream.bind(this)
+            this.checkFeature = this.checkFeature.bind(this)
             this.createChat = this.createChat.bind(this)
             this.getChats = this.getChats.bind(this)
+            this.getCompoundValue = this.getCompoundValue.bind(this)
             this.getMessages = this.getMessages.bind(this)
             this.getProfile = this.getProfile.bind(this)
+            this.getRecommendations = this.getRecommendations.bind(this)
+            this.logAnalytics = this.logAnalytics.bind(this)
             this.sendMessage = this.sendMessage.bind(this)
             this.syncUser = this.syncUser.bind(this)
+            this.trackActivity = this.trackActivity.bind(this)
+            this.unlockFeature = this.unlockFeature.bind(this)
             this.updateStreakAndLastPlayed = this.updateStreakAndLastPlayed.bind(this)
             this.updateXP = this.updateXP.bind(this)
             this.upgradeToPremium = this.upgradeToPremium.bind(this)
@@ -141,6 +155,15 @@ export namespace auth {
          */
         public async chatStream(params: { chatId: string }): Promise<StreamIn<StreamResponse<typeof api_auth_chat_chatStream>>> {
             return await this.baseClient.createStreamIn(`/auth/chat/${encodeURIComponent(params.chatId)}/stream`)
+        }
+
+        /**
+         * Checks if a feature is unlocked for the user
+         */
+        public async checkFeature(params: RequestType<typeof api_auth_pcsm_checkFeature>): Promise<ResponseType<typeof api_auth_pcsm_checkFeature>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/pcsm/check-feature`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_checkFeature>
         }
 
         /**
@@ -159,6 +182,15 @@ export namespace auth {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/chats`, {method: "GET", body: undefined})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_chat_getChats>
+        }
+
+        /**
+         * Gets the current compound value for the user
+         */
+        public async getCompoundValue(): Promise<ResponseType<typeof api_auth_pcsm_getCompoundValue>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/pcsm/compound-value`, {method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_getCompoundValue>
         }
 
         /**
@@ -186,6 +218,22 @@ export namespace auth {
         }
 
         /**
+         * Gets recommendations for the user
+         */
+        public async getRecommendations(): Promise<ResponseType<typeof api_auth_pcsm_getRecommendations>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/pcsm/recommendations`, {method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_getRecommendations>
+        }
+
+        /**
+         * Logs analytics events
+         */
+        public async logAnalytics(params: RequestType<typeof api_auth_pcsm_logAnalytics>): Promise<void> {
+            await this.baseClient.callTypedAPI(`/pcsm/log-analytics`, {method: "POST", body: JSON.stringify(params)})
+        }
+
+        /**
          * Sends a message to a chat.
          */
         public async sendMessage(params: RequestType<typeof api_auth_chat_sendMessage>): Promise<ResponseType<typeof api_auth_chat_sendMessage>> {
@@ -202,6 +250,24 @@ export namespace auth {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/sync`, {method: "POST", body: undefined})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_syncUser>
+        }
+
+        /**
+         * Tracks user activity and updates compound value
+         */
+        public async trackActivity(params: RequestType<typeof api_auth_pcsm_trackActivity>): Promise<ResponseType<typeof api_auth_pcsm_trackActivity>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/pcsm/track-activity`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_trackActivity>
+        }
+
+        /**
+         * Unlocks a feature for the user
+         */
+        public async unlockFeature(params: RequestType<typeof api_auth_pcsm_unlockFeature>): Promise<ResponseType<typeof api_auth_pcsm_unlockFeature>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/pcsm/unlock-feature`, {method: "POST", body: JSON.stringify(params)})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_unlockFeature>
         }
 
         /**

@@ -24,63 +24,46 @@ export interface PCMSFeature {
 
 export interface PCMSAnalyticsEvent {
   event: string;
-  [key: string]: any;
+  data?: Record<string, any>;
 }
 
 export interface PCMSAnalyticsMetrics {
-  [key: string]: number | string | boolean;
+  metrics?: Record<string, number | string | boolean>;
 }
 
+import backend from '~backend/client';
+
 export default class PCSM {
-  private baseUrl: string;
   private userId: string;
 
   constructor(baseUrl: string, userId: string) {
-    this.baseUrl = baseUrl;
     this.userId = userId;
   }
 
   async trackActivity(action: string, contentId: string): Promise<PCMSActivity> {
-    return await this._post('trackActivity', { 
-      userId: this.userId, 
-      action, 
-      contentId 
-    });
+    return await backend.auth.trackActivity({ action, contentId });
   }
 
   async getCompoundValue(): Promise<PCMSCompoundValue> {
-    return await this._post('getCompoundValue', { 
-      userId: this.userId 
-    });
+    return await backend.auth.getCompoundValue();
   }
 
   async getRecommendations(): Promise<PCMSRecommendation[]> {
-    return await this._post('getRecommendations', { 
-      userId: this.userId 
-    });
+    const result = await backend.auth.getRecommendations();
+    return result.recommendations;
   }
 
   async unlockFeature(feature: string): Promise<PCMSFeature> {
-    return await this._post('unlockFeature', { 
-      userId: this.userId, 
-      feature 
-    });
+    return await backend.auth.unlockFeature({ feature });
   }
 
-  async logAnalytics(events: PCMSAnalyticsEvent, metrics: PCMSAnalyticsMetrics): Promise<void> {
-    return await this._post('logAnalytics', { 
-      userId: this.userId, 
-      events, 
-      metrics 
-    });
+  async logAnalytics(events: PCMSAnalyticsEvent, metrics?: PCMSAnalyticsMetrics): Promise<void> {
+    return await backend.auth.logAnalytics({ events, metrics });
   }
 
   async checkFeatureUnlocked(feature: string): Promise<boolean> {
     try {
-      const result = await this._post('checkFeature', { 
-        userId: this.userId, 
-        feature 
-      });
+      const result = await backend.auth.checkFeature({ feature });
       return result.unlocked || false;
     } catch (error) {
       console.error('Error checking feature:', error);
@@ -88,25 +71,5 @@ export default class PCSM {
     }
   }
 
-  private async _post(endpoint: string, data: any): Promise<any> {
-    try {
-      const response = await fetch(`${this.baseUrl}/${endpoint}`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.VITE_SUPABASE_ANON_KEY || ''}`
-        },
-        body: JSON.stringify(data)
-      });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error(`Error calling ${endpoint}:`, error);
-      throw error;
-    }
-  }
 }

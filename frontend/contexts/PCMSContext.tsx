@@ -27,7 +27,7 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (user?.id) {
-      const pcsmInstance = new PCSM(config.pcsm.baseUrl, user.id);
+      const pcsmInstance = new PCSM('', user.id); // baseUrl no longer needed
       setPcsm(pcsmInstance);
       
       // Initialize data
