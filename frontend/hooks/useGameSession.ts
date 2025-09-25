@@ -1,7 +1,18 @@
 import { useState, useCallback } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import type { Question, QuestionType, QuestionDifficulty } from '~backend/trivia/questions';
+import { supabase } from '../lib/supabase';
+
+interface Question {
+  id: string;
+  question: string;
+  options: string[];
+  correct_answer: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  category: string;
+  verse_reference?: string;
+  explanation?: string;
+}
 
 interface GameSessionState {
   sessionId: string;
@@ -13,7 +24,7 @@ interface GameSessionState {
 }
 
 export function useGameSession() {
-  const { getAuthenticatedBackend, isSignedIn } = useAuth();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [gameState, setGameState] = useState<GameSessionState>({
@@ -26,13 +37,14 @@ export function useGameSession() {
   });
 
   const startGame = useCallback(async (options: {
-    gameType?: QuestionType | 'all';
-    difficulty?: QuestionDifficulty | 'all';
+    gameType?: string;
+    difficulty?: 'easy' | 'medium' | 'hard' | 'all';
     questionCount: number;
+    category?: string;
   }) => {
     console.log('Starting game with options:', options);
     
-    if (!isSignedIn) {
+    if (!user) {
       toast({
         title: "Authentication Required",
         description: "Please sign in to start a game.",
@@ -42,30 +54,50 @@ export function useGameSession() {
     }
 
     setGameState(prev => ({ ...prev, isLoading: true }));
-    const backend = getAuthenticatedBackend();
     
     try {
-      console.log('Calling backend to start game...');
+      console.log('Fetching questions from Supabase...');
       
-      // Start game session with backend
-      const response = await backend.game.startGame({
-        gameType: options.gameType === 'all' ? undefined : options.gameType,
-        difficulty: options.difficulty === 'all' ? undefined : options.difficulty,
-        questionCount: options.questionCount
-      });
+      // Build query for questions
+      let query = supabase.from('questions').select('*');
       
-      console.log('Game started successfully:', response);
+      // Apply filters
+      if (options.difficulty && options.difficulty !== 'all') {
+        query = query.eq('difficulty', options.difficulty);
+      }
+      
+      if (options.category) {
+        query = query.eq('category', options.category);
+      }
+      
+      // Limit to requested count
+      query = query.limit(options.questionCount);
+      
+      const { data: questions, error } = await query;
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      if (!questions || questions.length === 0) {
+        throw new Error('No questions found matching your criteria');
+      }
+      
+      console.log('Questions fetched successfully:', questions);
+      
+      // Generate a session ID
+      const sessionId = crypto.randomUUID();
       
       setGameState({
-        sessionId: response.sessionId,
-        questions: response.questions,
+        sessionId,
+        questions,
         currentQuestionIndex: 0,
         score: 0,
         totalXP: 0,
         isLoading: false,
       });
 
-      return response;
+      return { sessionId, questions };
     } catch (error: any) {
       console.error('Failed to start game:', error);
       toast({
@@ -76,10 +108,10 @@ export function useGameSession() {
       setGameState(prev => ({ ...prev, isLoading: false }));
       throw error;
     }
-  }, [getAuthenticatedBackend, toast, isSignedIn]);
+  }, [user, toast]);
 
   const submitAnswer = useCallback(async (questionId: string, answer: string) => {
-    if (!isSignedIn) {
+    if (!user) {
       toast({
         title: "Authentication Required",
         description: "Please sign in to submit answers.",
@@ -88,33 +120,42 @@ export function useGameSession() {
       throw new Error('Not authenticated');
     }
 
-    const backend = getAuthenticatedBackend();
     try {
       console.log('Submitting answer:', { questionId, answer, sessionId: gameState.sessionId });
       
-      const response = await backend.game.submitAnswer({
-        sessionId: gameState.sessionId,
-        questionId,
-        answer: answer.trim()
-      });
+      // Find the current question
+      const currentQuestion = gameState.questions.find(q => q.id === questionId);
+      if (!currentQuestion) {
+        throw new Error('Question not found');
+      }
+      
+      // Check if answer is correct
+      const isCorrect = answer.trim().toLowerCase() === currentQuestion.correct_answer.toLowerCase();
+      const xpEarned = isCorrect ? 10 : 0; // Simple XP system
+      
+      console.log('Answer checked:', { isCorrect, correctAnswer: currentQuestion.correct_answer });
 
-      console.log('Answer submitted successfully:', response);
-
-      if (response.isCorrect) {
+      if (isCorrect) {
         setGameState(prev => ({ ...prev, score: prev.score + 1 }));
       }
-      setGameState(prev => ({ ...prev, totalXP: response.newTotalXP }));
+      setGameState(prev => ({ ...prev, totalXP: prev.totalXP + xpEarned }));
 
       // Show feedback
       toast({
-        title: response.isCorrect ? "Correct!" : "Incorrect",
-        description: response.isCorrect 
-          ? `+${response.xpEarned} XP earned!`
-          : `The correct answer was: ${response.correctAnswer}`,
-        variant: response.isCorrect ? "default" : "destructive",
+        title: isCorrect ? "Correct!" : "Incorrect",
+        description: isCorrect 
+          ? `+${xpEarned} XP earned!`
+          : `The correct answer was: ${currentQuestion.correct_answer}`,
+        variant: isCorrect ? "default" : "destructive",
       });
 
-      return response;
+      return {
+        isCorrect,
+        correctAnswer: currentQuestion.correct_answer,
+        xpEarned,
+        newTotalXP: gameState.totalXP + xpEarned,
+        explanation: currentQuestion.explanation
+      };
     } catch (error: any) {
       console.error('Failed to submit answer:', error);
       toast({
@@ -124,7 +165,7 @@ export function useGameSession() {
       });
       throw error;
     }
-  }, [getAuthenticatedBackend, gameState.sessionId, toast, isSignedIn]);
+  }, [user, gameState.sessionId, gameState.questions, gameState.totalXP, toast]);
 
   const nextQuestion = useCallback(() => {
     setGameState(prev => ({
