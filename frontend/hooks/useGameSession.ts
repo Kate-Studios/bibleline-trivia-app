@@ -12,6 +12,7 @@ interface Question {
   category: string;
   verse_reference?: string;
   explanation?: string;
+  game_type: 'multiple_choice' | 'true_false' | 'fill_blank' | 'timed_challenge';
 }
 
 interface GameSessionState {
@@ -66,8 +67,12 @@ export function useGameSession() {
         query = query.eq('difficulty', options.difficulty);
       }
       
-      if (options.category) {
+      if (options.category && options.category !== 'all') {
         query = query.eq('category', options.category);
+      }
+      
+      if (options.gameType && options.gameType !== 'all') {
+        query = query.eq('game_type', options.gameType);
       }
       
       // Limit to requested count

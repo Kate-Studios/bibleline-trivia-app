@@ -18,7 +18,7 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
   const [gameType, setGameType] = useState<string | 'all'>('all');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all'>('all');
   const [questionCount, setQuestionCount] = useState(10);
-  const [category, setCategory] = useState<string>('Old Testament');
+  const [category, setCategory] = useState<string>('all');
 
   const handleStartGame = () => {
     onStartGame({ gameType, difficulty, questionCount, category });
@@ -47,6 +47,9 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
                 <SelectContent className="bg-slate-700 border-slate-600">
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                  <SelectItem value="true_false">True/False</SelectItem>
+                  <SelectItem value="fill_blank">Fill in the Blank</SelectItem>
+                  <SelectItem value="timed_challenge">Timed Challenge</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -58,9 +61,13 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-700 border-slate-600">
-                  <SelectItem value="Old Testament">Old Testament</SelectItem>
-                  <SelectItem value="New Testament">New Testament</SelectItem>
-                  <SelectItem value="Bible Knowledge">Bible Knowledge</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="People">People</SelectItem>
+                  <SelectItem value="Miracles">Miracles</SelectItem>
+                  <SelectItem value="Salvation">Salvation</SelectItem>
+                  <SelectItem value="History">History</SelectItem>
+                  <SelectItem value="Prophecy">Prophecy</SelectItem>
+                  <SelectItem value="Wisdom">Wisdom</SelectItem>
                 </SelectContent>
               </Select>
             </div>
