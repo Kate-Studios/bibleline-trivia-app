@@ -315,72 +315,45 @@ export const searchUsers = api<SearchUsersRequest, SearchUsersResponse>(
     let users: PublicUser[] = [];
     
     if (query && query.length > 0) {
-      // Search friends by username
-      const userQuery = db.query<PublicUser>`
-        SELECT DISTINCT 
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.id
-            ELSE u1.id
-          END as id,
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.username
-            ELSE u1.username
-          END as username,
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.image_url
-            ELSE u1.image_url
-          END as "imageUrl"
-        FROM friends f
-        JOIN users u1 ON f.user_id = u1.id
-        JOIN users u2 ON f.friend_id = u2.id
-        WHERE (f.user_id = ${authData.userID} OR f.friend_id = ${authData.userID})
-        AND f.status = 'accepted'
-        AND (
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.username
-            ELSE u1.username
-          END ILIKE ${'%' + query + '%'}
+      // Search friends by username - simplified approach
+      const userQuery = db.query`
+        SELECT u.id, u.username, u.image_url as "imageUrl"
+        FROM users u
+        JOIN friends f ON (
+          (f.user_id = ${authData.userID} AND f.friend_id = u.id) OR
+          (f.user_id = u.id AND f.friend_id = ${authData.userID})
         )
-        ORDER BY 
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.username
-            ELSE u1.username
-          END
+        WHERE f.status = 'accepted'
+        AND u.username ILIKE ${'%' + query + '%'}
+        ORDER BY u.username
         LIMIT ${limit}
       `;
       for await (const user of userQuery) {
-        users.push(user);
+        users.push({
+          id: user.id,
+          username: user.username,
+          imageUrl: user.imageUrl
+        });
       }
     } else {
-      // Get all friends
-      const userQuery = db.query<PublicUser>`
-        SELECT DISTINCT 
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.id
-            ELSE u1.id
-          END as id,
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.username
-            ELSE u1.username
-          END as username,
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.image_url
-            ELSE u1.image_url
-          END as "imageUrl"
-        FROM friends f
-        JOIN users u1 ON f.user_id = u1.id
-        JOIN users u2 ON f.friend_id = u2.id
-        WHERE (f.user_id = ${authData.userID} OR f.friend_id = ${authData.userID})
-        AND f.status = 'accepted'
-        ORDER BY 
-          CASE 
-            WHEN f.user_id = ${authData.userID} THEN u2.username
-            ELSE u1.username
-          END
+      // Get all friends - simplified approach
+      const userQuery = db.query`
+        SELECT u.id, u.username, u.image_url as "imageUrl"
+        FROM users u
+        JOIN friends f ON (
+          (f.user_id = ${authData.userID} AND f.friend_id = u.id) OR
+          (f.user_id = u.id AND f.friend_id = ${authData.userID})
+        )
+        WHERE f.status = 'accepted'
+        ORDER BY u.username
         LIMIT ${limit}
       `;
       for await (const user of userQuery) {
-        users.push(user);
+        users.push({
+          id: user.id,
+          username: user.username,
+          imageUrl: user.imageUrl
+        });
       }
     }
     
