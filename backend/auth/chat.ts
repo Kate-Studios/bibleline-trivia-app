@@ -92,6 +92,20 @@ export const createChat = api<CreateChatRequest, { chatId: string }>(
 
     // Add other participants
     for (const participantId of req.participantIds) {
+      // For 1:1 chats, verify friendship
+      if (!req.isGroupChat) {
+        const friendship = await db.queryRow`
+          SELECT id FROM friends 
+          WHERE ((user_id = ${currentUser.userID} AND friend_id = ${participantId})
+          OR (user_id = ${participantId} AND friend_id = ${currentUser.userID}))
+          AND status = 'accepted'
+        `;
+        
+        if (!friendship) {
+          throw APIError.permissionDenied("You can only chat with friends");
+        }
+      }
+      
       await db.exec`
         INSERT INTO chat_participants (chat_id, user_id, joined_at)
         VALUES (${chatId}, ${participantId}, NOW())

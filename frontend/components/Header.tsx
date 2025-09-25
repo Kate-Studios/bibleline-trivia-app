@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth as useAppAuth } from '../contexts/AuthContext';
 import { SignedIn, SignedOut, UserButton } from '@clerk/clerk-react';
-import { Book, Crown, Zap, Settings } from 'lucide-react';
+import { Book, Crown, Zap, Settings, Users } from 'lucide-react';
 
 export function Header() {
   const { user } = useAppAuth();
@@ -27,6 +27,10 @@ export function Header() {
               </Link>
               <Link to="/chat" className="text-slate-200 hover:text-sky-400 transition-colors">
                 Chat
+              </Link>
+              <Link to="/friends" className="text-slate-200 hover:text-sky-400 transition-colors flex items-center space-x-1">
+                <Users className="h-4 w-4" />
+                <span>Friends</span>
               </Link>
               <Link to="/premium" className="text-slate-200 hover:text-sky-400 transition-colors flex items-center space-x-1">
                 <Crown className="h-4 w-4" />

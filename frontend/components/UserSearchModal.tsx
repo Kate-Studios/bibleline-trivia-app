@@ -105,7 +105,7 @@ export function UserSearchModal({ isOpen, onClose, onChatCreated }: UserSearchMo
             <span>Start a Conversation</span>
           </DialogTitle>
           <DialogDescription className="text-slate-400">
-            Search for users to start chatting with
+            Search for friends to start chatting with
           </DialogDescription>
         </DialogHeader>
         
@@ -116,7 +116,7 @@ export function UserSearchModal({ isOpen, onClose, onChatCreated }: UserSearchMo
             <Input
               value={searchQuery}
               onChange={handleSearchChange}
-              placeholder="Search by username..."
+              placeholder="Search friends by username..."
               className="pl-10 bg-slate-700 border-slate-600 text-slate-200"
             />
           </div>
@@ -131,7 +131,7 @@ export function UserSearchModal({ isOpen, onClose, onChatCreated }: UserSearchMo
               <div className="text-center py-8 text-slate-400">
                 <MessageSquare className="h-8 w-8 mx-auto mb-2 text-slate-500" />
                 <p className="text-sm">
-                  {searchQuery ? 'No users found' : 'No users available'}
+                  {searchQuery ? 'No friends found' : 'No friends available. Add friends first!'}
                 </p>
               </div>
             ) : (

@@ -20,6 +20,7 @@ import { ResultsPage } from './pages/ResultsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { BadgesPage } from './pages/BadgesPage';
 import { ChatPage } from './pages/ChatPage';
+import { FriendsPage } from './pages/FriendsPage';
 import { PremiumPage } from './pages/PremiumPage';
 import { ErrorLogsPage } from './pages/ErrorLogsPage';
 
@@ -113,6 +114,7 @@ function AppRoutes() {
           <Route path="/profile" element={isSignedIn ? <ProfilePage /> : <Navigate to="/sign-in" />} />
           <Route path="/badges" element={isSignedIn ? <BadgesPage /> : <Navigate to="/sign-in" />} />
           <Route path="/chat" element={isSignedIn ? <ChatPage /> : <Navigate to="/sign-in" />} />
+          <Route path="/friends" element={isSignedIn ? <FriendsPage /> : <Navigate to="/sign-in" />} />
           <Route path="/premium" element={isSignedIn ? <PremiumPage /> : <Navigate to="/sign-in" />} />
           <Route path="/error-logs" element={isSignedIn ? <ErrorLogsPage /> : <Navigate to="/sign-in" />} />
 
