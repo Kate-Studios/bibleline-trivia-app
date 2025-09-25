@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,30 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const { trackActivity } = usePCMS();
+
+  const handleSubmit = useCallback(async () => {
+    if (isSubmitting) return;
+
+    let answer = userAnswer;
+
+    // For multiple choice and true/false, use the selected option
+    if ((question.type === 'multiple_choice' || question.type === 'true_false') && selectedOptionIndex !== null && question.options) {
+      answer = question.options[selectedOptionIndex] || '';
+    }
+
+    if (!answer.trim()) {
+      return;
+    }
+
+    // Track activity before submitting
+    try {
+      await trackActivity('question_answered', `${question.id}`);
+    } catch (error) {
+      console.error('Failed to track activity:', error);
+    }
+
+    onSubmitAnswer(answer.trim());
+  }, [isSubmitting, userAnswer, question.type, question.options, question.id, selectedOptionIndex, trackActivity, onSubmitAnswer]);
 
   // Initialize timer for timed challenges
   useEffect(() => {
@@ -40,35 +64,21 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
     } else if (timeLeft === 0) {
       handleSubmit();
     }
-  }, [timeLeft, question.type]);
-
-  const handleSubmit = async () => {
-    if (isSubmitting) return;
-
-    let answer = userAnswer;
-
-    // For multiple choice and true/false, use the selected option
-    if ((question.type === 'multiple_choice' || question.type === 'true_false') && selectedOptionIndex !== null) {
-      answer = question.options?.[selectedOptionIndex] || '';
-    }
-
-    if (!answer.trim()) {
-      return;
-    }
-
-    // Track activity before submitting
-    await trackActivity('question_answered', `${question.id}`);
-
-    onSubmitAnswer(answer.trim());
-  };
+  }, [timeLeft, question.type, handleSubmit]);
 
   const handleOptionClick = async (index: number) => {
+    if (!question.options || index >= question.options.length) return;
+    
     if (question.type === 'timed_challenge') {
       setSelectedOptionIndex(index);
-      const answer = question.options?.[index] || '';
+      const answer = question.options[index] || '';
       
       // Track activity for timed challenges
-      await trackActivity('question_answered', `${question.id}`);
+      try {
+        await trackActivity('question_answered', `${question.id}`);
+      } catch (error) {
+        console.error('Failed to track activity:', error);
+      }
       
       onSubmitAnswer(answer);
     } else {

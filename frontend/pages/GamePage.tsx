@@ -40,11 +40,12 @@ export function GamePage() {
       setGameState('playing');
       setGameStartTime(new Date());
       
-      // Track game start activity
-      await trackActivity('game_started', `${options.questionCount}-${options.difficulty}-${options.category}`);
+      // Track game start activity (don't block on this)
+      trackActivity('game_started', `${options.questionCount}-${options.difficulty}-${options.category}`)
+        .catch(error => console.error('Failed to track activity:', error));
       
-      // Log analytics for game start
-      await logAnalytics(
+      // Log analytics for game start (don't block on this)
+      logAnalytics(
         { event: 'game_started' },
         { 
           questionCount: options.questionCount,
@@ -52,7 +53,7 @@ export function GamePage() {
           category: options.category,
           timestamp: new Date().toISOString()
         }
-      );
+      ).catch(error => console.error('Failed to log analytics:', error));
     } catch (error) {
       console.error('Failed to start game:', error);
       // Error handling is done in the hook
@@ -67,32 +68,34 @@ export function GamePage() {
       console.log('Submitting answer:', answer);
       const response = await submitAnswer(currentQuestion.id, answer);
 
-      // Track correct/incorrect answers
+      // Track correct/incorrect answers (don't block on this)
       if (response.isCorrect) {
-        await trackActivity('correct_answer', `${currentQuestion.id}`);
+        trackActivity('correct_answer', `${currentQuestion.id}`)
+          .catch(error => console.error('Failed to track activity:', error));
       }
 
       // Move to next question or finish game
       if (response.isGameComplete) {
-        // Track game completion
-        await trackActivity('game_completed', `score-${response.finalScore || 0}`);
+        // Track game completion (don't block on this)
+        trackActivity('game_completed', `score-${response.finalScore || 0}`)
+          .catch(error => console.error('Failed to track activity:', error));
         
         // Calculate game duration
         const gameDuration = gameStartTime ? 
           Math.round((new Date().getTime() - gameStartTime.getTime()) / 1000) : 0;
         
-        // Log comprehensive game analytics
-        await logAnalytics(
+        // Log comprehensive game analytics (don't block on this)
+        logAnalytics(
           { event: 'game_completed' },
           { 
             finalScore: response.finalScore || 0,
             totalQuestions: session.questions.length,
-            accuracy: (response.finalScore || 0) / session.questions.length,
+            accuracy: session.questions.length > 0 ? (response.finalScore || 0) / session.questions.length : 0,
             totalXP: response.newTotalXP,
             gameDuration,
             timestamp: new Date().toISOString()
           }
-        );
+        ).catch(error => console.error('Failed to log analytics:', error));
 
         navigate('/results', {
           state: {
