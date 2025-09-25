@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/SupabaseAuthContext';
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
+import { SupabaseTest } from '../components/SupabaseTest';
 
 export function HomePage() {
   const { user, loading } = useAuth();
@@ -21,6 +22,9 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
+      {/* Temporary test component - remove after fixing */}
+      <SupabaseTest />
+      
       {/* Hero Section */}
       <div className="text-center space-y-6">
         <div className="space-y-4">
