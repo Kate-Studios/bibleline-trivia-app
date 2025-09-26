@@ -1,21 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '../contexts/SupabaseAuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import { User, Crown, Zap, Target, Calendar } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { LevelProgressCard } from '../components/LevelProgressCard';
+import backend from '~backend/client';
 
-interface UserProfile {
-  id: string;
-  email: string;
-  username: string;
-  full_name?: string;
-  xp: number;
-  streak: number;
-  is_premium: boolean;
-  last_played_at?: string;
-  created_at: string;
-}
+import type { UserProfile } from '~backend/auth/auth';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -27,17 +18,8 @@ export function ProfilePage() {
       if (!user) return;
       
       try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-          
-        if (error) {
-          console.error('Error loading profile:', error);
-        } else {
-          setProfile(data);
-        }
+        const response = await backend.auth.getProfile();
+        setProfile(response);
       } catch (error) {
         console.error('Failed to load profile:', error);
       } finally {
@@ -67,9 +49,14 @@ export function ProfilePage() {
     );
   }
 
-  const currentLevel = Math.floor((profile?.xp || 0) / 100);
-  const xpForNextLevel = (currentLevel + 1) * 100;
-  const xpProgress = (((profile?.xp || 0) % 100) / 100) * 100;
+  const formatTimeAgo = (date: Date) => {
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    const days = Math.floor(diffInHours / 24);
+    return `${days}d ago`;
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -79,18 +66,18 @@ export function ProfilePage() {
             <div className="w-24 h-24 bg-sky-600 rounded-full flex items-center justify-center">
               <User className="h-12 w-12 text-white" />
             </div>
-            {profile?.is_premium && (
+            {profile?.isPremium && (
               <Crown className="absolute -top-2 -right-2 h-8 w-8 text-yellow-400" />
             )}
           </div>
         </div>
         
         <div>
-          <h1 className="text-3xl font-bold text-slate-100">
-            {profile?.full_name || profile?.username || user.email}
+          <h1 className="text-3xl font-bold text-foreground">
+            {profile?.username || user?.username || 'User'}
           </h1>
-          <p className="text-slate-400">@{profile?.username || 'user'}</p>
-          {profile?.is_premium && (
+          <p className="text-muted-foreground">@{profile?.username || 'user'}</p>
+          {profile?.isPremium && (
             <Badge className="mt-2 bg-yellow-600 text-yellow-100">
               <Crown className="h-3 w-3 mr-1" />
               Premium Member
@@ -99,71 +86,81 @@ export function ProfilePage() {
         </div>
       </div>
 
+      {/* Level Progress */}
+      <LevelProgressCard />
+
       {/* Stats Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-slate-800 border-slate-700">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-400 flex items-center">
+            <CardTitle className="text-sm text-muted-foreground flex items-center">
               <Zap className="h-4 w-4 mr-2" />
               Experience
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-100">{profile?.xp || 0}</div>
-            <p className="text-xs text-slate-400">Level {currentLevel}</p>
+            <div className="text-2xl font-bold text-foreground">{profile?.xp || 0}</div>
+            <p className="text-xs text-muted-foreground">Level {profile?.level || 1}</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-400 flex items-center">
+            <CardTitle className="text-sm text-muted-foreground flex items-center">
               <Target className="h-4 w-4 mr-2" />
               Streak
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-100">{profile?.streak || 0}</div>
-            <p className="text-xs text-slate-400">days</p>
+            <div className="text-2xl font-bold text-foreground">{profile?.streak || 0}</div>
+            <p className="text-xs text-muted-foreground">days</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-400 flex items-center">
+            <CardTitle className="text-sm text-muted-foreground flex items-center">
               <Calendar className="h-4 w-4 mr-2" />
               Member Since
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-sm font-bold text-slate-100">
-              {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : 'Unknown'}
+            <div className="text-sm font-bold text-foreground">
+              {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'Unknown'}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-400">Account</CardTitle>
+            <CardTitle className="text-sm text-muted-foreground">Account</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-sm text-slate-100">{profile?.is_premium ? 'Premium' : 'Free'}</div>
-            <p className="text-xs text-slate-400">Plan</p>
+            <div className="text-sm text-foreground">{profile?.isPremium ? 'Premium' : 'Free'}</div>
+            <p className="text-xs text-muted-foreground">Plan</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Recent Activity */}
-      <Card className="bg-slate-800 border-slate-700">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-slate-100">Recent Activity</CardTitle>
-          <CardDescription className="text-slate-400">
+          <CardTitle className="text-foreground">Recent Activity</CardTitle>
+          <CardDescription className="text-muted-foreground">
             Your latest Bible trivia sessions
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-slate-400 text-center py-8">
-            No recent activity to display. Start playing to see your progress here!
-          </p>
+          <div className="text-center py-8">
+            <p className="text-muted-foreground mb-2">
+              No recent activity to display. Start playing to see your progress here!
+            </p>
+            {profile?.lastPlayedAt && (
+              <p className="text-xs text-muted-foreground">
+                Last played: {formatTimeAgo(new Date(profile.lastPlayedAt))}
+              </p>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

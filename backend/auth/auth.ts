@@ -4,6 +4,7 @@ import { authHandler } from "encore.dev/auth";
 import { getAuthData } from "~encore/auth";
 import { secret } from "encore.dev/config";
 import { createClerkClient, verifyToken } from "@clerk/backend";
+import { game } from "~encore/clients";
 
 // Define secrets for Clerk. You need to set this in the Encore dashboard.
 const clerkSecretKey = secret("ClerkSecretKey");
@@ -21,11 +22,13 @@ export interface User {
   username: string;
   email: string;
   xp: number;
+  level: number;
   streak: number;
   isPremium: boolean;
   createdAt: Date;
   imageUrl?: string;
   lastPlayedAt?: Date | null;
+  accountAgeHours: number;
 }
 
 // UserProfile is the shape of the user data returned by the getProfile API.
@@ -123,7 +126,7 @@ export const syncUser = api<void, { user: User }>(
           username = EXCLUDED.username,
           email = EXCLUDED.email,
           image_url = EXCLUDED.image_url
-        RETURNING id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt", image_url as "imageUrl", last_played_at as "lastPlayedAt"
+        RETURNING id, username, email, xp, level, streak, is_premium as "isPremium", created_at as "createdAt", image_url as "imageUrl", last_played_at as "lastPlayedAt", account_age_hours as "accountAgeHours"
       `;
 
       if (!user) {
@@ -151,7 +154,7 @@ export const getProfile = api<void, UserProfile>(
     console.log('Getting profile for user:', authData.userID);
     
     const profile = await db.queryRow<UserProfile>`
-      SELECT id, username, email, xp, streak, is_premium as "isPremium", created_at as "createdAt", last_played_at as "lastPlayedAt", image_url as "imageUrl"
+      SELECT id, username, email, xp, level, streak, is_premium as "isPremium", created_at as "createdAt", last_played_at as "lastPlayedAt", image_url as "imageUrl", account_age_hours as "accountAgeHours"
       FROM users WHERE id = ${authData.userID}
     `;
 
@@ -169,12 +172,38 @@ export interface UpdateXPRequest {
   xpGained: number;
 }
 
-export interface UpdateXPResponse {
-  newXP: number;
-  levelUp: boolean;
+export interface LevelRequirement {
+  level: number;
+  xpRequired: number;
+  timeRequirementHours: number;
+  requiredAchievements: string[];
+  requiredMilestones: string[];
 }
 
-// Updates user XP and handles level-up logic.
+export interface Milestone {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  targetValue: number;
+  category?: string;
+}
+
+export interface UpdateXPResponse {
+  newXP: number;
+  newLevel: number;
+  levelUp: boolean;
+  levelUpBlocked: boolean;
+  nextLevelRequirement?: LevelRequirement | null;
+  missingRequirements?: {
+    xp: number;
+    timeHours: number;
+    achievements: string[];
+    milestones: string[];
+  } | null;
+}
+
+// Updates user XP and handles level-up logic with soft gates.
 export const updateXP = api<UpdateXPRequest, UpdateXPResponse>(
   { expose: true, method: "POST", path: "/auth/update-xp", auth: true },
   async (req) => {
@@ -182,8 +211,8 @@ export const updateXP = api<UpdateXPRequest, UpdateXPResponse>(
     
     console.log('Updating XP for user:', authData.userID, 'XP gained:', req.xpGained);
     
-    const currentUser = await db.queryRow<{ xp: number }>`
-      SELECT xp FROM users WHERE id = ${authData.userID}
+    const currentUser = await db.queryRow<{ xp: number, level: number, created_at: Date }>`
+      SELECT xp, level, created_at FROM users WHERE id = ${authData.userID}
     `;
 
     if (!currentUser) {
@@ -191,21 +220,48 @@ export const updateXP = api<UpdateXPRequest, UpdateXPResponse>(
     }
 
     const newXP = currentUser.xp + req.xpGained;
-    const currentLevel = Math.floor(currentUser.xp / 100);
-    const newLevel = Math.floor(newXP / 100);
-    const levelUp = newLevel > currentLevel;
-
+    
+    // Update account age in hours
+    const accountAgeHours = Math.floor((new Date().getTime() - currentUser.created_at.getTime()) / (1000 * 60 * 60));
+    
     await db.exec`
       UPDATE users 
-      SET xp = ${newXP}
+      SET xp = ${newXP}, account_age_hours = ${accountAgeHours}
       WHERE id = ${authData.userID}
     `;
 
-    console.log('XP updated successfully:', { newXP, levelUp });
+    // Check if user can level up
+    const { canLevelUp, newLevel, requirement, missingRequirements } = await checkLevelUpEligibility(authData.userID, newXP, currentUser.level, accountAgeHours);
+    
+    let levelUp = false;
+    let levelUpBlocked = false;
+    let actualNewLevel = currentUser.level;
+    
+    if (canLevelUp && newLevel > currentUser.level) {
+      // User meets all requirements, allow level up
+      await db.exec`
+        UPDATE users 
+        SET level = ${newLevel}
+        WHERE id = ${authData.userID}
+      `;
+      levelUp = true;
+      actualNewLevel = newLevel;
+      console.log('Level up successful:', { from: currentUser.level, to: newLevel });
+    } else if (newLevel > currentUser.level) {
+      // User has enough XP but is blocked by soft gates
+      levelUpBlocked = true;
+      console.log('Level up blocked by requirements:', missingRequirements);
+    }
+
+    console.log('XP updated successfully:', { newXP, levelUp, levelUpBlocked });
 
     return {
       newXP,
-      levelUp
+      newLevel: actualNewLevel,
+      levelUp,
+      levelUpBlocked,
+      nextLevelRequirement: requirement || null,
+      missingRequirements: missingRequirements || null
     };
   }
 );
@@ -650,5 +706,330 @@ export const getFriends = api<void, GetFriendsResponse>(
       console.error('Error getting friends:', error);
       throw APIError.internal("Failed to get friends", new Error(error.message));
     }
+  }
+);
+
+// Helper function to check level up eligibility with soft gates
+async function checkLevelUpEligibility(userId: string, currentXP: number, currentLevel: number, accountAgeHours: number) {
+  const targetLevel = currentLevel + 1;
+  
+  // Get level requirement
+  const requirement = await db.queryRow<{
+    level: number;
+    xp_required: number;
+    time_requirement_hours: number;
+    required_achievements: string[];
+    required_milestones: string[];
+  }>`
+    SELECT level, xp_required, time_requirement_hours, required_achievements, required_milestones
+    FROM level_requirements 
+    WHERE level = ${targetLevel}
+  `;
+
+  if (!requirement) {
+    return { canLevelUp: false, newLevel: currentLevel, requirement: null, missingRequirements: null };
+  }
+
+  const missingRequirements = {
+    xp: Math.max(0, requirement.xp_required - currentXP),
+    timeHours: Math.max(0, requirement.time_requirement_hours - accountAgeHours),
+    achievements: [] as string[],
+    milestones: [] as string[]
+  };
+
+  // Check XP requirement
+  if (currentXP < requirement.xp_required) {
+    return { 
+      canLevelUp: false, 
+      newLevel: currentLevel, 
+      requirement: {
+        level: requirement.level,
+        xpRequired: requirement.xp_required,
+        timeRequirementHours: requirement.time_requirement_hours,
+        requiredAchievements: requirement.required_achievements,
+        requiredMilestones: requirement.required_milestones
+      }, 
+      missingRequirements 
+    };
+  }
+
+  // Check time requirement
+  if (accountAgeHours < requirement.time_requirement_hours) {
+    return { 
+      canLevelUp: false, 
+      newLevel: currentLevel, 
+      requirement: {
+        level: requirement.level,
+        xpRequired: requirement.xp_required,
+        timeRequirementHours: requirement.time_requirement_hours,
+        requiredAchievements: requirement.required_achievements,
+        requiredMilestones: requirement.required_milestones
+      }, 
+      missingRequirements 
+    };
+  }
+
+  // Check achievement requirements
+  if (requirement.required_achievements && requirement.required_achievements.length > 0) {
+    const userBadges = await db.query<{badge_id: string}>`
+      SELECT badge_id FROM user_badges WHERE user_id = ${userId}
+    `;
+    const userBadgeIds = new Set<string>();
+    for await (const badge of userBadges) {
+      userBadgeIds.add(badge.badge_id);
+    }
+
+    for (const requiredBadge of requirement.required_achievements) {
+      if (!userBadgeIds.has(requiredBadge)) {
+        missingRequirements.achievements.push(requiredBadge);
+      }
+    }
+
+    if (missingRequirements.achievements.length > 0) {
+      return { 
+        canLevelUp: false, 
+        newLevel: currentLevel, 
+        requirement: {
+          level: requirement.level,
+          xpRequired: requirement.xp_required,
+          timeRequirementHours: requirement.time_requirement_hours,
+          requiredAchievements: requirement.required_achievements,
+          requiredMilestones: requirement.required_milestones
+        }, 
+        missingRequirements 
+      };
+    }
+  }
+
+  // Check milestone requirements
+  if (requirement.required_milestones && requirement.required_milestones.length > 0) {
+    const userMilestones = await db.query<{milestone_id: string}>`
+      SELECT milestone_id FROM user_milestones WHERE user_id = ${userId}
+    `;
+    const userMilestoneIds = new Set<string>();
+    for await (const milestone of userMilestones) {
+      userMilestoneIds.add(milestone.milestone_id);
+    }
+
+    for (const requiredMilestone of requirement.required_milestones) {
+      if (!userMilestoneIds.has(requiredMilestone)) {
+        missingRequirements.milestones.push(requiredMilestone);
+      }
+    }
+
+    if (missingRequirements.milestones.length > 0) {
+      return { 
+        canLevelUp: false, 
+        newLevel: currentLevel, 
+        requirement: {
+          level: requirement.level,
+          xpRequired: requirement.xp_required,
+          timeRequirementHours: requirement.time_requirement_hours,
+          requiredAchievements: requirement.required_achievements,
+          requiredMilestones: requirement.required_milestones
+        }, 
+        missingRequirements 
+      };
+    }
+  }
+
+  // All requirements met
+  return { 
+    canLevelUp: true, 
+    newLevel: targetLevel, 
+    requirement: {
+      level: requirement.level,
+      xpRequired: requirement.xp_required,
+      timeRequirementHours: requirement.time_requirement_hours,
+      requiredAchievements: requirement.required_achievements,
+      requiredMilestones: requirement.required_milestones
+    }, 
+    missingRequirements 
+  };
+}
+
+export interface GetLevelInfoResponse {
+  currentLevel: number;
+  currentXP: number;
+  nextLevelRequirement?: LevelRequirement | null;
+  canLevelUp: boolean;
+  missingRequirements?: {
+    xp: number;
+    timeHours: number;
+    achievements: string[];
+    milestones: string[];
+  } | null;
+  accountAgeHours: number;
+}
+
+// Get detailed level information for the user
+export const getLevelInfo = api<void, GetLevelInfoResponse>(
+  { expose: true, method: "GET", path: "/auth/level-info", auth: true },
+  async () => {
+    const authData = getAuthData()!;
+    
+    const user = await db.queryRow<{ xp: number, level: number, created_at: Date, account_age_hours: number }>`
+      SELECT xp, level, created_at, account_age_hours FROM users WHERE id = ${authData.userID}
+    `;
+
+    if (!user) {
+      throw APIError.notFound("User not found");
+    }
+
+    // Update account age
+    const accountAgeHours = Math.floor((new Date().getTime() - user.created_at.getTime()) / (1000 * 60 * 60));
+    
+    if (accountAgeHours !== user.account_age_hours) {
+      await db.exec`
+        UPDATE users 
+        SET account_age_hours = ${accountAgeHours}
+        WHERE id = ${authData.userID}
+      `;
+    }
+
+    const { canLevelUp, requirement, missingRequirements } = await checkLevelUpEligibility(authData.userID, user.xp, user.level, accountAgeHours);
+
+    return {
+      currentLevel: user.level,
+      currentXP: user.xp,
+      nextLevelRequirement: requirement || null,
+      canLevelUp,
+      missingRequirements: missingRequirements || null,
+      accountAgeHours
+    };
+  }
+);
+
+export interface GetMilestonesResponse {
+  allMilestones: Milestone[];
+  completedMilestones: string[];
+  progress: { [milestoneId: string]: number };
+}
+
+// Get milestones and user progress
+export const getMilestones = api<void, GetMilestonesResponse>(
+  { expose: true, method: "GET", path: "/auth/milestones", auth: true },
+  async () => {
+    const authData = getAuthData()!;
+    
+    // Get all milestones
+    const milestones = await db.query<{
+      id: string;
+      name: string;
+      description: string;
+      type: string;
+      target_value: number;
+      category: string | null;
+    }>`
+      SELECT id, name, description, type, target_value, category
+      FROM milestones
+      ORDER BY target_value ASC
+    `;
+
+    const allMilestones: Milestone[] = [];
+    for await (const milestone of milestones) {
+      allMilestones.push({
+        id: milestone.id,
+        name: milestone.name,
+        description: milestone.description,
+        type: milestone.type,
+        targetValue: milestone.target_value,
+        category: milestone.category || undefined
+      });
+    }
+
+    // Get completed milestones
+    const completedQuery = await db.query<{milestone_id: string}>`
+      SELECT milestone_id FROM user_milestones WHERE user_id = ${authData.userID}
+    `;
+    const completedMilestones: string[] = [];
+    for await (const completed of completedQuery) {
+      completedMilestones.push(completed.milestone_id);
+    }
+
+    // Calculate progress for each milestone
+    const progress: { [milestoneId: string]: number } = {};
+    const gameStats = await game.getStatsForUser({ userId: authData.userID });
+    const friendsData = await getFriends();
+
+    for (const milestone of allMilestones) {
+      let currentValue = 0;
+      
+      switch (milestone.type) {
+        case 'games_played':
+          currentValue = gameStats.totalGamesPlayed;
+          break;
+        case 'questions_answered':
+          currentValue = gameStats.totalQuestionsAnswered;
+          break;
+        case 'streak_days':
+          const profile = await getProfile();
+          currentValue = profile.streak;
+          break;
+        case 'category_mastery':
+          // Count unique categories with at least 1 question answered
+          const categories = Object.keys(gameStats.questionsCompletedByCategory).filter(
+            cat => (gameStats.questionsCompletedByCategory as any)[cat] > 0
+          );
+          currentValue = categories.length;
+          break;
+        case 'difficulty_mastery':
+          // Check if user has 25+ correct at each difficulty
+          const difficulties = ['beginner', 'intermediate', 'advanced'];
+          currentValue = difficulties.filter(
+            diff => (gameStats.correctAnswersByDifficulty as any)[diff] >= 25
+          ).length;
+          break;
+        case 'friends_added':
+          currentValue = friendsData.friends.length;
+          break;
+        case 'category_questions':
+          if (milestone.category) {
+            currentValue = (gameStats.questionsCompletedByCategory as any)[milestone.category] || 0;
+          }
+          break;
+        case 'timed_challenges':
+          currentValue = gameStats.timedChallengesCompleted || 0;
+          break;
+      }
+      
+      progress[milestone.id] = Math.min(currentValue, milestone.targetValue);
+    }
+
+    return {
+      allMilestones,
+      completedMilestones,
+      progress
+    };
+  }
+);
+
+// Check and award new milestones
+export const checkForNewMilestones = api<void, { newMilestones: Milestone[] }>(
+  { expose: true, method: "POST", path: "/auth/check-milestones", auth: true },
+  async () => {
+    const authData = getAuthData()!;
+    
+    const milestonesData = await getMilestones();
+    const newMilestones: Milestone[] = [];
+
+    for (const milestone of milestonesData.allMilestones) {
+      if (milestonesData.completedMilestones.includes(milestone.id)) {
+        continue; // Already completed
+      }
+
+      const currentProgress = milestonesData.progress[milestone.id];
+      if (currentProgress >= milestone.targetValue) {
+        // Milestone completed, award it
+        await db.exec`
+          INSERT INTO user_milestones (user_id, milestone_id, completed_at)
+          VALUES (${authData.userID}, ${milestone.id}, NOW())
+          ON CONFLICT (user_id, milestone_id) DO NOTHING
+        `;
+        newMilestones.push(milestone);
+      }
+    }
+
+    return { newMilestones };
   }
 );

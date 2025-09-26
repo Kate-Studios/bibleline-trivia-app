@@ -103,8 +103,11 @@ export interface ClientOptions {
  * Import the endpoint handlers to derive the types for the client.
  */
 import {
+    checkForNewMilestones as api_auth_auth_checkForNewMilestones,
     findUsers as api_auth_auth_findUsers,
     getFriends as api_auth_auth_getFriends,
+    getLevelInfo as api_auth_auth_getLevelInfo,
+    getMilestones as api_auth_auth_getMilestones,
     getProfile as api_auth_auth_getProfile,
     respondToFriendRequest as api_auth_auth_respondToFriendRequest,
     searchUsers as api_auth_auth_searchUsers,
@@ -139,12 +142,15 @@ export namespace auth {
             this.baseClient = baseClient
             this.chatStream = this.chatStream.bind(this)
             this.checkFeature = this.checkFeature.bind(this)
+            this.checkForNewMilestones = this.checkForNewMilestones.bind(this)
             this.createChat = this.createChat.bind(this)
             this.findUsers = this.findUsers.bind(this)
             this.getChats = this.getChats.bind(this)
             this.getCompoundValue = this.getCompoundValue.bind(this)
             this.getFriends = this.getFriends.bind(this)
+            this.getLevelInfo = this.getLevelInfo.bind(this)
             this.getMessages = this.getMessages.bind(this)
+            this.getMilestones = this.getMilestones.bind(this)
             this.getProfile = this.getProfile.bind(this)
             this.getRecommendations = this.getRecommendations.bind(this)
             this.logAnalytics = this.logAnalytics.bind(this)
@@ -174,6 +180,15 @@ export namespace auth {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/pcsm/check-feature`, {method: "POST", body: JSON.stringify(params)})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_pcsm_checkFeature>
+        }
+
+        /**
+         * Check and award new milestones
+         */
+        public async checkForNewMilestones(): Promise<ResponseType<typeof api_auth_auth_checkForNewMilestones>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/check-milestones`, {method: "POST", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_checkForNewMilestones>
         }
 
         /**
@@ -228,6 +243,15 @@ export namespace auth {
         }
 
         /**
+         * Get detailed level information for the user
+         */
+        public async getLevelInfo(): Promise<ResponseType<typeof api_auth_auth_getLevelInfo>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/level-info`, {method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_getLevelInfo>
+        }
+
+        /**
          * Retrieves messages from a chat.
          */
         public async getMessages(params: RequestType<typeof api_auth_chat_getMessages>): Promise<ResponseType<typeof api_auth_chat_getMessages>> {
@@ -240,6 +264,15 @@ export namespace auth {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/auth/chat/${encodeURIComponent(params.chatId)}/messages`, {query, method: "GET", body: undefined})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_chat_getMessages>
+        }
+
+        /**
+         * Get milestones and user progress
+         */
+        public async getMilestones(): Promise<ResponseType<typeof api_auth_auth_getMilestones>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/auth/milestones`, {method: "GET", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_auth_auth_getMilestones>
         }
 
         /**
@@ -347,7 +380,7 @@ export namespace auth {
         }
 
         /**
-         * Updates user XP and handles level-up logic.
+         * Updates user XP and handles level-up logic with soft gates.
          */
         public async updateXP(params: RequestType<typeof api_auth_auth_updateXP>): Promise<ResponseType<typeof api_auth_auth_updateXP>> {
             // Now make the actual call to the API
