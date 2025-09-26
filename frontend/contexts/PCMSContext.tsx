@@ -125,44 +125,19 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.id, isLoading]);
 
   const checkEdgeFunctionsHealth = async (): Promise<boolean> => {
-    try {
-      // Simple health check - try to call a basic function
-      const { error } = await supabase.functions.invoke('checkFeature', {
-        body: { userId: 'health-check', feature: 'test' }
-      });
-      
-      // If we get a response (even an error response), Edge Functions are working
-      return true;
-    } catch (error) {
-      console.warn('Edge Functions health check failed:', error);
-      return false;
-    }
+    // Disable Edge Functions for Leap environment since we're using Encore.ts backend
+    console.info('Edge Functions disabled - using local storage fallback');
+    return false;
   };
 
   const initializeData = async () => {
     try {
       setIsLoading(true);
       
-      // Check if Edge Functions are available
-      const functionsAvailable = await checkEdgeFunctionsHealth();
-      setEdgeFunctionsAvailable(functionsAvailable);
-      
-      // Try to load data from Edge Functions first
-      if (functionsAvailable) {
-        try {
-          await Promise.all([
-            refreshCompoundValueInternal(),
-            refreshRecommendationsInternal()
-          ]);
-        } catch (error) {
-          console.warn('Edge Functions failed after health check, falling back to local storage:', error);
-          setEdgeFunctionsAvailable(false);
-          loadFromLocalStorage();
-        }
-      } else {
-        console.info('Edge Functions not available, using local storage');
-        loadFromLocalStorage();
-      }
+      // Skip Edge Functions entirely for Leap environment
+      setEdgeFunctionsAvailable(false);
+      console.info('Using local storage for PCSM data (Edge Functions disabled)');
+      loadFromLocalStorage();
     } catch (error) {
       console.error('Error initializing PCSM data:', error);
       loadFromLocalStorage();
