@@ -89,7 +89,8 @@ const ACTIVITY_POINTS = {
   'daily_login': 5,
   'streak_milestone': 50,
   'share_result': 15,
-  'view_explanation': 5
+  'view_explanation': 5,
+  'recommendation_clicked': 0
 };
 
 export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
