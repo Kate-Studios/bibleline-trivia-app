@@ -51,6 +51,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (event === 'SIGNED_IN' && session?.user) {
         // The trigger function will handle creating the user profile
         console.log('User signed in:', session.user.email);
+        
+        // Track daily login for XP (only when actually signing in)
+        try {
+          // Check if we need to import the PCSM context here
+          // We'll handle this in the PCMSContext instead to avoid circular dependencies
+        } catch (error) {
+          console.warn('Could not track daily login:', error);
+        }
       }
     });
 

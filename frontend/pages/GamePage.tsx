@@ -40,8 +40,7 @@ export function GamePage() {
       setGameState('playing');
       setGameStartTime(new Date());
       
-      // Track game start with PCSM
-      await trackActivity('daily_login', `game-start-${Date.now()}`);
+      // Track game start analytics only (no XP for starting game)
       await logAnalytics(
         { event: 'game_started', data: options },
         { 
@@ -53,7 +52,7 @@ export function GamePage() {
         }
       );
       
-      console.log('Game started with PCSM tracking:', options);
+      console.log('Game started with analytics tracking:', options);
     } catch (error) {
       console.error('Failed to start game:', error);
       // Error handling is done in the hook

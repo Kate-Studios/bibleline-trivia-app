@@ -109,6 +109,21 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user?.id]);
 
+  // Separate effect for daily login tracking to avoid circular dependency
+  useEffect(() => {
+    if (user?.id && !isLoading) {
+      // Track daily login XP only once per day
+      const lastLoginDate = sessionStorage.getItem(`last_login_${user.id}`);
+      const today = new Date().toDateString();
+      
+      if (lastLoginDate !== today) {
+        // Track daily login for XP
+        trackActivity('daily_login', `login-${Date.now()}`);
+        sessionStorage.setItem(`last_login_${user.id}`, today);
+      }
+    }
+  }, [user?.id, isLoading]);
+
   const checkEdgeFunctionsHealth = async (): Promise<boolean> => {
     try {
       // Simple health check - try to call a basic function

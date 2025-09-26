@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -32,6 +32,19 @@ function App() {
   );
 }
 
+// Component for protected routes that preserves intended destination
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  
+  if (!user) {
+    // Redirect to login page with current location
+    return <Navigate to="/auth/signin" state={{ from: location }} replace />;
+  }
+  
+  return <>{children}</>;
+}
+
 function AppRoutes() {
   const { user, loading } = useAuth();
 
@@ -56,13 +69,13 @@ function AppRoutes() {
           <Route path="/auth/signup" element={<SupabaseSignUpPage />} />
           
           {/* Protected routes */}
-          <Route path="/game" element={user ? <GamePage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/results" element={user ? <ResultsPage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/profile" element={user ? <ProfilePage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/badges" element={user ? <BadgesPage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/chat" element={user ? <SupabaseChatPage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/friends" element={user ? <FriendsPage /> : <Navigate to="/auth/signin" />} />
-          <Route path="/premium" element={user ? <PremiumPage /> : <Navigate to="/auth/signin" />} />
+          <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
+          <Route path="/results" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/badges" element={<ProtectedRoute><BadgesPage /></ProtectedRoute>} />
+          <Route path="/chat" element={<ProtectedRoute><SupabaseChatPage /></ProtectedRoute>} />
+          <Route path="/friends" element={<ProtectedRoute><FriendsPage /></ProtectedRoute>} />
+          <Route path="/premium" element={<ProtectedRoute><PremiumPage /></ProtectedRoute>} />
 
           {/* Redirect old routes */}
           <Route path="/sign-in" element={<Navigate to="/auth/signin" />} />
