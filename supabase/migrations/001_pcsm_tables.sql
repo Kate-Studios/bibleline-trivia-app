@@ -1,7 +1,19 @@
--- Users table (optional, for metadata)
+-- Remove legacy Clerk column if the migration has already been applied
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'users'
+      AND column_name = 'clerk_user_id'
+  ) THEN
+    ALTER TABLE public.users DROP COLUMN clerk_user_id;
+  END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  clerk_user_id text UNIQUE,
   created_at timestamp with time zone DEFAULT timezone('utc', now())
 );
 
