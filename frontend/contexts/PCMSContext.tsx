@@ -252,8 +252,9 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const trackActivityLocally = (action: string, contentId: string) => {
     try {
       // Update compound value locally
-      const points = ACTIVITY_POINTS[action as keyof typeof ACTIVITY_POINTS] || 1;
-      const newValue = compoundValue + points;
+      const points = ACTIVITY_POINTS[action as keyof typeof ACTIVITY_POINTS];
+      const awarded = points ?? 1;
+      const newValue = compoundValue + awarded;
       setCompoundValue(newValue);
       saveToLocalStorage(newValue);
 
@@ -264,12 +265,12 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activities.push({
         action,
         contentId,
-        points,
+        points: awarded,
         timestamp: new Date().toISOString()
       });
       localStorage.setItem(`${STORAGE_KEYS.ACTIVITIES}_${user?.id}`, JSON.stringify(activities));
 
-      console.log(`Tracked activity locally: ${action} (+${points} points)`);
+      console.log(`Tracked activity locally: ${action} (+${awarded} points)`);
     } catch (error) {
       console.error('Error tracking activity locally:', error);
     }
