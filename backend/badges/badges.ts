@@ -78,9 +78,54 @@ export const getBadges = api<GetBadgesRequest, GetBadgesResponse>(
 
       const allBadges = await db.rawQueryAll<Badge>(badgesQuery, ...params);
 
-      // For now, return empty user badges since we don't have Supabase auth integration
-      // TODO: Integrate with Supabase auth to get actual user badges
-      const userBadges: UserBadge[] = [];
+      const authData = getAuthData();
+      let userBadges: UserBadge[] = [];
+
+      if (authData?.userID) {
+        interface UserBadgeRow {
+          badge_id: string;
+          user_id: string;
+          unlocked_at: Date | string;
+          name: string;
+          description: string;
+          rarity: BadgeRarity;
+          unlock_condition: string;
+          is_premium_exclusive: boolean;
+        }
+
+        const userBadgeRows = await db.rawQueryAll<UserBadgeRow>(
+          `
+            SELECT
+              ub.badge_id,
+              ub.user_id,
+              ub.unlocked_at,
+              b.name,
+              b.description,
+              b.rarity,
+              b.unlock_condition,
+              b.is_premium_exclusive
+            FROM user_badges ub
+            JOIN badges b ON b.id = ub.badge_id
+            WHERE ub.user_id = $1
+            ORDER BY ub.unlocked_at DESC
+          `,
+          authData.userID,
+        );
+
+        userBadges = userBadgeRows.map((row) => ({
+          badgeId: row.badge_id,
+          userId: row.user_id,
+          unlockedAt: new Date(row.unlocked_at),
+          badge: {
+            id: row.badge_id,
+            name: row.name,
+            description: row.description,
+            rarity: row.rarity,
+            unlockCondition: row.unlock_condition,
+            isPremiumExclusive: row.is_premium_exclusive,
+          },
+        }));
+      }
 
       console.log('Badges retrieved:', { totalBadges: allBadges.length, userBadges: userBadges.length });
 
