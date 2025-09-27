@@ -9,6 +9,13 @@ import { usePCMS } from '../contexts/PCMSContext';
 
 type GameState = 'setup' | 'playing';
 
+type GameOptions = {
+  gameType?: string | 'all';
+  difficulty?: 'easy' | 'medium' | 'hard' | 'all';
+  questionCount: number;
+  category?: string;
+};
+
 export function GamePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -16,6 +23,7 @@ export function GamePage() {
   const [gameState, setGameState] = useState<GameState>('setup');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [gameStartTime, setGameStartTime] = useState<Date | null>(null);
+  const [lastGameOptions, setLastGameOptions] = useState<GameOptions | null>(null);
   
   const {
     gameState: session,
@@ -33,9 +41,10 @@ export function GamePage() {
     }
   }, [user, navigate]);
 
-  const handleStartGame = async (options: any) => {
+  const handleStartGame = async (options: GameOptions) => {
     try {
       console.log('Starting game with options:', options);
+      setLastGameOptions(options);
       await startGame(options);
       setGameState('playing');
       setGameStartTime(new Date());
@@ -109,13 +118,23 @@ export function GamePage() {
         );
         
         // Navigate to results page
+        const selectedGameType =
+          lastGameOptions?.gameType && lastGameOptions.gameType !== 'all'
+            ? lastGameOptions.gameType
+            : 'mixed';
+
+        const selectedDifficulty =
+          lastGameOptions?.difficulty && lastGameOptions.difficulty !== 'all'
+            ? lastGameOptions.difficulty
+            : 'mixed';
+
         navigate('/results', {
           state: {
             score: finalScore,
             totalQuestions: totalQuestions,
             totalXP: response.newTotalXP,
-            gameType: 'trivia',
-            difficulty: 'mixed',
+            gameType: selectedGameType,
+            difficulty: selectedDifficulty,
             duration: gameDuration
           }
         });
