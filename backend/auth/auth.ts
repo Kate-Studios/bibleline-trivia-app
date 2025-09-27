@@ -3,14 +3,20 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { authHandler } from "encore.dev/auth";
 import { getAuthData } from "~encore/auth";
 import { secret } from "encore.dev/config";
-import { createClerkClient, verifyToken } from "@clerk/backend";
+import { createClient } from "@supabase/supabase-js";
 import { game } from "~encore/clients";
 
-// Define secrets for Clerk. You need to set this in the Encore dashboard.
-const clerkSecretKey = secret("ClerkSecretKey");
+// Define secrets for Supabase. Set these in the Encore dashboard.
+const supabaseServiceRoleKey = secret("SupabaseServiceRoleKey");
+const supabaseUrl = secret("SupabaseUrl");
 
-// Initialize Clerk client
-const clerkClient = createClerkClient({ secretKey: clerkSecretKey() });
+// Initialize Supabase service client
+const supabase = createClient(supabaseUrl(), supabaseServiceRoleKey(), {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+  },
+});
 
 const db = new SQLDatabase("auth", {
   migrations: "./migrations",
@@ -55,42 +61,40 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
     throw APIError.unauthenticated("missing token");
   }
 
-  let claims;
-  try {
-    // Verify the token with Clerk
-    console.log('Verifying Clerk token, length:', token.length);
-    claims = await verifyToken(token, { 
-      secretKey: clerkSecretKey(),
-      // Don't restrict authorized parties in development mode
-      // This allows tokens from any origin during development
-      // In production, you should restrict this to your actual domains
-    });
-    console.log('Token verification successful, claims:', { sub: claims.sub, aud: claims.aud });
-  } catch (err: any) {
-    console.error('Clerk token verification failed:', {
-      error: err.message,
+  const { data: authData, error: authError } = await supabase.auth.getUser(token);
+
+  if (authError || !authData?.user) {
+    console.error('Supabase token verification failed:', {
+      error: authError?.message,
       tokenLength: token.length,
-      tokenStart: token.substring(0, 20) + '...',
-      errorDetails: err
     });
-    throw APIError.unauthenticated("invalid token", new Error(err.message));
+    throw APIError.unauthenticated("invalid token", authError ? new Error(authError.message) : undefined);
   }
 
-  if (!claims.sub) {
-    throw APIError.unauthenticated("invalid token: missing sub");
-  }
+  const supabaseUser = authData.user;
 
   // Get user data from database for the auth context
   const user = await db.queryRow<{ username: string; is_premium: boolean }>`
-    SELECT username, is_premium FROM users WHERE id = ${claims.sub}
+    SELECT username, is_premium FROM users WHERE id = ${supabaseUser.id}
   `;
 
+  const metadata = (supabaseUser.user_metadata ?? {}) as Record<string, any>;
+  const metadataUsername = typeof metadata.username === 'string'
+    ? metadata.username
+    : typeof metadata.full_name === 'string'
+      ? metadata.full_name
+      : typeof metadata.name === 'string'
+        ? metadata.name
+        : null;
+
   // If user doesn't exist in our DB yet, use fallback values
-  const username: string = user?.username || (typeof claims.username === 'string' ? claims.username : null) || (claims.email as string)?.split('@')[0] || 'Anonymous';
+  const username: string = user?.username
+    || metadataUsername
+    || (supabaseUser.email?.split('@')[0] ?? 'Anonymous');
   const isPremium: boolean = user?.is_premium || false;
 
   return {
-    userID: claims.sub,
+    userID: supabaseUser.id,
     username: username,
     isPremium: isPremium,
   };
@@ -99,7 +103,7 @@ export const handler = authHandler<AuthParams, AuthData>(async (params) => {
 // Configure the API gateway to use the auth handler.
 export const gateway = new Gateway({ authHandler: handler });
 
-// syncUser is called by the frontend after a user signs in with Clerk.
+// syncUser is called by the frontend after a user signs in with Supabase.
 // It creates or updates the user in our local database.
 export const syncUser = api<void, { user: User }>(
   { auth: true, expose: true, method: "POST", path: "/auth/sync" },
@@ -107,21 +111,48 @@ export const syncUser = api<void, { user: User }>(
     const auth = getAuthData()!;
     
     try {
-      const clerkUser = await clerkClient.users.getUser(auth.userID);
+      const { data, error } = await supabase.auth.admin.getUserById(auth.userID);
 
-      if (!clerkUser || !clerkUser.primaryEmailAddress) {
-        console.error('Failed to fetch user from Clerk:', auth.userID);
-        throw APIError.internal("failed to sync user: could not fetch user from Clerk");
+      if (error || !data?.user) {
+        console.error('Failed to fetch user from Supabase:', auth.userID, error);
+        throw APIError.internal(
+          "failed to sync user: could not fetch user from Supabase",
+          error ? new Error(error.message) : undefined,
+        );
       }
 
-      // Use COALESCE to handle potentially null username from Clerk
-      const username = clerkUser.username || clerkUser.firstName || clerkUser.primaryEmailAddress.emailAddress.split('@')[0];
+      const supabaseUser = data.user;
+      const metadata = (supabaseUser.user_metadata ?? {}) as Record<string, any>;
+      const username = (typeof metadata.username === 'string' && metadata.username.trim())
+        ? metadata.username
+        : (typeof metadata.full_name === 'string' && metadata.full_name.trim())
+          ? metadata.full_name
+          : (typeof metadata.name === 'string' && metadata.name.trim())
+            ? metadata.name
+            : supabaseUser.email?.split('@')[0] ?? 'Anonymous';
 
-      console.log('Syncing user to database:', { id: clerkUser.id, username, email: clerkUser.primaryEmailAddress.emailAddress });
+      const avatarUrl = typeof metadata.avatar_url === 'string'
+        ? metadata.avatar_url
+        : typeof metadata.avatarUrl === 'string'
+          ? metadata.avatarUrl
+          : typeof metadata.picture === 'string'
+            ? metadata.picture
+            : typeof metadata.image_url === 'string'
+              ? metadata.image_url
+              : undefined;
+
+      const email = supabaseUser.email
+        || (typeof metadata.email === 'string' ? metadata.email : null);
+
+      if (!email) {
+        throw APIError.internal("failed to sync user: Supabase user missing email");
+      }
+
+      console.log('Syncing user to database:', { id: supabaseUser.id, username, email });
 
       const user = await db.queryRow<User>`
         INSERT INTO users (id, username, email, image_url, created_at)
-        VALUES (${clerkUser.id}, ${username}, ${clerkUser.primaryEmailAddress.emailAddress}, ${clerkUser.imageUrl}, ${new Date(clerkUser.createdAt)})
+        VALUES (${supabaseUser.id}, ${username}, ${email}, ${avatarUrl}, ${supabaseUser.created_at ? new Date(supabaseUser.created_at) : new Date()})
         ON CONFLICT (id) DO UPDATE SET
           username = EXCLUDED.username,
           email = EXCLUDED.email,
@@ -390,31 +421,34 @@ export const searchUsers = api<SearchUsersRequest, SearchUsersResponse>(
         return { users: [] };
       }
       
-      // Get friend details from Clerk
+      // Get friend details from local database
       const users: PublicUser[] = [];
       for (const friendId of friendIds) {
         try {
-          const clerkUser = await clerkClient.users.getUser(friendId);
-          
-          const username = clerkUser.username || 
-                          clerkUser.firstName || 
-                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
-                          'Anonymous';
-          
+          const friend = await db.queryRow<{ username: string; image_url: string | null }>`
+            SELECT username, image_url FROM users WHERE id = ${friendId}
+          `;
+
+          if (!friend) {
+            continue;
+          }
+
+          const username = friend.username || 'Anonymous';
+
           // Apply search filter if provided
           if (query && !username.toLowerCase().includes(query.toLowerCase())) {
             continue;
           }
-          
+
           users.push({
-            id: clerkUser.id,
+            id: friendId,
             username: username,
-            imageUrl: clerkUser.imageUrl || undefined
+            imageUrl: friend.image_url || undefined
           });
-          
+
           if (users.length >= limit) break;
         } catch (error) {
-          console.warn('Could not fetch friend details from Clerk:', friendId, error);
+          console.warn('Could not fetch friend details from database:', friendId, error);
           // Continue with other friends
         }
       }
@@ -446,14 +480,26 @@ export const findUsers = api<FindUsersRequest, SearchUsersResponse>(
     const query = req.query?.trim();
     
     console.log('Finding users for:', authData.userID, 'query:', query);
-    
+
     try {
-      // Get users from Clerk
-      const clerkUsers = await clerkClient.users.getUserList({
-        limit: limit,
-        query: query || undefined,
-      });
-      
+      const likeQuery = query ? `%${query.toLowerCase()}%` : null;
+
+      const candidates = query
+        ? db.query<{ id: string; username: string; email: string; image_url: string | null }>`
+            SELECT id, username, email, image_url
+            FROM users
+            WHERE id != ${authData.userID}
+              AND (LOWER(username) LIKE ${likeQuery} OR LOWER(email) LIKE ${likeQuery})
+            LIMIT ${limit}
+          `
+        : db.query<{ id: string; username: string; email: string; image_url: string | null }>`
+            SELECT id, username, email, image_url
+            FROM users
+            WHERE id != ${authData.userID}
+            ORDER BY username ASC
+            LIMIT ${limit}
+          `;
+
       // Get existing friend relationships to exclude them
       const existingRelationships = new Set<string>();
       const friendQuery = db.query<{friend_id: string, user_id: string}>`
@@ -471,29 +517,23 @@ export const findUsers = api<FindUsersRequest, SearchUsersResponse>(
       
       // Filter and format the results
       const users: PublicUser[] = [];
-      for (const clerkUser of clerkUsers.data) {
-        // Skip current user and existing friends
-        if (clerkUser.id === authData.userID || existingRelationships.has(clerkUser.id)) {
+      for await (const candidate of candidates) {
+        if (existingRelationships.has(candidate.id)) {
           continue;
         }
-        
-        const username = clerkUser.username || 
-                        clerkUser.firstName || 
-                        clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
-                        'Anonymous';
-        
+
         users.push({
-          id: clerkUser.id,
-          username: username,
-          imageUrl: clerkUser.imageUrl || undefined
+          id: candidate.id,
+          username: candidate.username,
+          imageUrl: candidate.image_url || undefined,
         });
       }
-      
-      console.log('Found potential friends from Clerk:', users.length);
-      
+
+      console.log('Found potential friends from database:', users.length);
+
       return { users };
     } catch (error: any) {
-      console.error('Error searching Clerk users:', error);
+      console.error('Error searching users:', error);
       throw APIError.internal("Failed to search users", new Error(error.message));
     }
   }
@@ -638,64 +678,67 @@ export const getFriends = api<void, GetFriendsResponse>(
       for await (const rel of acceptedFriendsQuery) {
         const friendId = rel.user_id === authData.userID ? rel.friend_id : rel.user_id;
         try {
-          const clerkUser = await clerkClient.users.getUser(friendId);
-          const username = clerkUser.username || 
-                          clerkUser.firstName || 
-                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
-                          'Anonymous';
-          
+          const friend = await db.queryRow<{ username: string; image_url: string | null }>`
+            SELECT username, image_url FROM users WHERE id = ${friendId}
+          `;
+          if (!friend) {
+            continue;
+          }
+
           friends.push({
             id: friendId,
-            username: username,
-            imageUrl: clerkUser.imageUrl || undefined,
+            username: friend.username,
+            imageUrl: friend.image_url || undefined,
             status: 'accepted',
             requestedAt: rel.requested_at,
             respondedAt: rel.responded_at
           });
         } catch (error) {
-          console.warn('Could not fetch friend details from Clerk:', friendId);
+          console.warn('Could not fetch friend details from database:', friendId);
         }
       }
-      
+
       // Process pending requests (TO user)
       for await (const request of pendingRequestsQuery) {
         try {
-          const clerkUser = await clerkClient.users.getUser(request.user_id);
-          const username = clerkUser.username || 
-                          clerkUser.firstName || 
-                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
-                          'Anonymous';
-          
+          const requester = await db.queryRow<{ username: string; image_url: string | null }>`
+            SELECT username, image_url FROM users WHERE id = ${request.user_id}
+          `;
+          if (!requester) {
+            continue;
+          }
+
           pendingRequests.push({
             id: request.id.toString(),
-            username: username,
-            imageUrl: clerkUser.imageUrl || undefined,
+            username: requester.username,
+            imageUrl: requester.image_url || undefined,
             status: 'pending',
             requestedAt: request.requested_at
           });
         } catch (error) {
-          console.warn('Could not fetch user details from Clerk:', request.user_id);
+          console.warn('Could not fetch user details from database:', request.user_id);
         }
       }
-      
+
       // Process sent requests (BY user)
       for await (const request of sentRequestsQuery) {
         try {
-          const clerkUser = await clerkClient.users.getUser(request.friend_id);
-          const username = clerkUser.username || 
-                          clerkUser.firstName || 
-                          clerkUser.emailAddresses[0]?.emailAddress.split('@')[0] || 
-                          'Anonymous';
-          
+          const recipient = await db.queryRow<{ username: string; image_url: string | null }>`
+            SELECT username, image_url FROM users WHERE id = ${request.friend_id}
+          `;
+          if (!recipient) {
+            continue;
+          }
+
           sentRequests.push({
             id: request.id.toString(),
-            username: username,
-            imageUrl: clerkUser.imageUrl || undefined,
+            username: recipient.username,
+            imageUrl: recipient.image_url || undefined,
             status: 'pending',
             requestedAt: request.requested_at
           });
         } catch (error) {
-          console.warn('Could not fetch user details from Clerk:', request.friend_id);
+          console.warn('Could not fetch user details from database:', request.friend_id);
         }
       }
       
