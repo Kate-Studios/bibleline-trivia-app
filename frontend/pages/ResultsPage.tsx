@@ -50,6 +50,18 @@ export function ResultsPage() {
 
   const { score, totalQuestions, totalXP, gameType, difficulty } = state;
   const percentage = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+
+  const formatLabel = (value: string, mixedLabel: string) => {
+    const baseLabel = value === 'mixed' ? mixedLabel : value.replace('_', ' ');
+    return baseLabel
+      .split(' ')
+      .filter(Boolean)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  };
+
+  const formattedGameType = formatLabel(gameType, 'mixed modes');
+  const formattedDifficulty = formatLabel(difficulty, 'mixed difficulty');
   
   const getPerformanceLevel = () => {
     if (percentage >= 90) return { level: 'Excellent', color: 'text-green-400', icon: Trophy };
@@ -109,8 +121,8 @@ export function ResultsPage() {
 
           {/* Game Details */}
           <div className="flex justify-center space-x-4">
-            <Badge variant="outline" className="border-slate-600 text-slate-300 capitalize">{gameType.replace('_', ' ')}</Badge>
-            <Badge variant="outline" className="border-slate-600 text-slate-300 capitalize">{difficulty}</Badge>
+            <Badge variant="outline" className="border-slate-600 text-slate-300">{formattedGameType}</Badge>
+            <Badge variant="outline" className="border-slate-600 text-slate-300">{formattedDifficulty}</Badge>
           </div>
 
           {/* Action Buttons */}
