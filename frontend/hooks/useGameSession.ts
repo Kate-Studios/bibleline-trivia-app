@@ -22,6 +22,14 @@ interface GameSessionState {
   score: number;
   totalXP: number;
   isLoading: boolean;
+  isSavingResults: boolean;
+  hasSubmittedResults: boolean;
+  sessionXP: number;
+  newBadges: any[];
+  difficulty: string;
+  category: string;
+  questionCount: number;
+  lastError: string | null;
 }
 
 export function useGameSession() {
@@ -35,6 +43,14 @@ export function useGameSession() {
     score: 0,
     totalXP: 0,
     isLoading: false,
+    isSavingResults: false,
+    hasSubmittedResults: false,
+    sessionXP: 0,
+    newBadges: [],
+    difficulty: 'mixed',
+    category: 'mixed',
+    questionCount: 0,
+    lastError: null,
   });
 
   const startGame = useCallback(async (options: {
@@ -100,6 +116,14 @@ export function useGameSession() {
         score: 0,
         totalXP: 0,
         isLoading: false,
+        isSavingResults: false,
+        hasSubmittedResults: false,
+        sessionXP: 0,
+        newBadges: [],
+        difficulty: options.difficulty && options.difficulty !== 'all' ? options.difficulty : 'mixed',
+        category: options.category && options.category !== 'all' ? options.category : 'mixed',
+        questionCount: questions.length,
+        lastError: null,
       });
 
       return { sessionId, questions };
@@ -110,7 +134,7 @@ export function useGameSession() {
         description: error?.message || "Failed to start the game. Please try again.",
         variant: "destructive",
       });
-      setGameState(prev => ({ ...prev, isLoading: false }));
+      setGameState(prev => ({ ...prev, isLoading: false, isSavingResults: false }));
       throw error;
     }
   }, [user, toast]);
@@ -140,10 +164,12 @@ export function useGameSession() {
       
       console.log('Answer checked:', { isCorrect, correctAnswer: currentQuestion.correct_answer });
 
-      if (isCorrect) {
-        setGameState(prev => ({ ...prev, score: prev.score + 1 }));
-      }
-      setGameState(prev => ({ ...prev, totalXP: prev.totalXP + xpEarned }));
+      setGameState(prev => ({
+        ...prev,
+        score: isCorrect ? prev.score + 1 : prev.score,
+        totalXP: prev.totalXP + xpEarned,
+        lastError: null,
+      }));
 
       // Show feedback
       toast({
@@ -154,12 +180,99 @@ export function useGameSession() {
         variant: isCorrect ? "default" : "destructive",
       });
 
+      const currentIndex = gameState.currentQuestionIndex;
+      const totalQuestions = gameState.questions.length;
+      const isLastQuestion = currentIndex >= totalQuestions - 1;
+
+      let updatedTotalXP = gameState.totalXP + xpEarned;
+      let sessionXP = gameState.sessionXP;
+      let awardedBadges: any[] = [];
+      let sessionSaved = false;
+
+      if (isLastQuestion && !gameState.hasSubmittedResults) {
+        if (gameState.isSavingResults) {
+          console.warn('Game session save already in progress.');
+        } else {
+          setGameState(prev => ({ ...prev, isSavingResults: true }));
+
+          try {
+            const finalScore = isCorrect ? gameState.score + 1 : gameState.score;
+            const normalizedDifficulty = gameState.difficulty || 'mixed';
+            const normalizedCategory = gameState.category || 'mixed';
+
+            const { data, error } = await supabase.functions.invoke('save-game-session', {
+              body: {
+                score: finalScore,
+                questions_answered: totalQuestions,
+                correct_answers: finalScore,
+                difficulty: normalizedDifficulty,
+                category: normalizedCategory,
+              },
+            });
+
+            if (error) {
+              throw new Error(error.message || 'Failed to save game session.');
+            }
+
+            if (!data) {
+              throw new Error('No response from game session save.');
+            }
+
+            if ('error' in data && data.error) {
+              throw new Error(data.error);
+            }
+
+            const xpGained = data?.xpGained ?? finalScore;
+            const newBadges = Array.isArray(data?.newBadges) ? data.newBadges : [];
+
+            updatedTotalXP = xpGained;
+            sessionXP = xpGained;
+            awardedBadges = newBadges;
+            sessionSaved = true;
+
+            setGameState(prev => ({
+              ...prev,
+              totalXP: xpGained,
+              sessionXP: xpGained,
+              newBadges,
+              isSavingResults: false,
+              hasSubmittedResults: true,
+              lastError: null,
+            }));
+
+            toast({
+              title: 'Session saved!',
+              description: newBadges.length
+                ? `You earned ${xpGained} XP and unlocked ${newBadges.length} new badge${newBadges.length === 1 ? '' : 's'}!`
+                : `You earned ${xpGained} XP this round. Great job!`,
+            });
+          } catch (saveError: any) {
+            console.error('Failed to save game session:', saveError);
+            const message = saveError?.message || 'Failed to save your game session. Please try again later.';
+            setGameState(prev => ({
+              ...prev,
+              isSavingResults: false,
+              lastError: message,
+            }));
+            toast({
+              title: 'Save Failed',
+              description: message,
+              variant: 'destructive',
+            });
+          }
+        }
+      }
+
       return {
         isCorrect,
         correctAnswer: currentQuestion.correct_answer,
         xpEarned,
-        newTotalXP: gameState.totalXP + xpEarned,
-        explanation: currentQuestion.explanation
+        newTotalXP: updatedTotalXP,
+        explanation: currentQuestion.explanation,
+        isLastQuestion,
+        sessionSaved,
+        sessionXP,
+        awardedBadges,
       };
     } catch (error: any) {
       console.error('Failed to submit answer:', error);
@@ -170,7 +283,20 @@ export function useGameSession() {
       });
       throw error;
     }
-  }, [user, gameState.sessionId, gameState.questions, gameState.totalXP, toast]);
+  }, [
+    user,
+    gameState.sessionId,
+    gameState.questions,
+    gameState.totalXP,
+    gameState.currentQuestionIndex,
+    gameState.score,
+    gameState.hasSubmittedResults,
+    gameState.isSavingResults,
+    gameState.difficulty,
+    gameState.category,
+    gameState.sessionXP,
+    toast
+  ]);
 
   const nextQuestion = useCallback(() => {
     setGameState(prev => ({
