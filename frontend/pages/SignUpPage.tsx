@@ -1,9 +1,6 @@
-import { SignUp } from "@clerk/clerk-react";
+import React from 'react';
+import { SupabaseSignUpPage } from './SupabaseSignUpPage';
 
 export function SignUpPage() {
-  return (
-    <div className="flex justify-center items-center py-12">
-      <SignUp path="/sign-up" routing="path" signInUrl="/sign-in" afterSignUpUrl="/" />
-    </div>
-  );
+  return <SupabaseSignUpPage />;
 }
