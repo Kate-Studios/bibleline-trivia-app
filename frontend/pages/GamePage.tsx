@@ -169,7 +169,7 @@ export function GamePage() {
         <div className="space-y-2">
           <div className="flex justify-between text-sm text-slate-400">
             <span>Question {session.currentQuestionIndex + 1} of {session.questions.length}</span>
-            <span>Score: {session.score}/{session.questions.length}</span>
+            <span>Score: {session.score}/{session.currentQuestionIndex}</span>
           </div>
           <Progress value={progress} className="w-full" />
         </div>
