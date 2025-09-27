@@ -3,7 +3,11 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { Toaster } from '@/components/ui/toaster';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { AuthProvider, useAuth } from './contexts/SupabaseAuthContext';
+import {
+  AuthProvider as SupabaseAuthProvider,
+  useAuth as useSupabaseAuth,
+} from './contexts/SupabaseAuthContext';
+import { AuthProvider as BackendAuthProvider } from './contexts/AuthContext';
 import { PCMSProvider } from './contexts/PCMSContext';
 
 import { SupabaseHeader } from './components/SupabaseHeader';
@@ -21,32 +25,34 @@ import { PremiumPage } from './pages/PremiumPage';
 function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <PCMSProvider>
-          <Router>
-            <AppRoutes />
-          </Router>
-        </PCMSProvider>
-      </AuthProvider>
+      <SupabaseAuthProvider>
+        <BackendAuthProvider>
+          <PCMSProvider>
+            <Router>
+              <AppRoutes />
+            </Router>
+          </PCMSProvider>
+        </BackendAuthProvider>
+      </SupabaseAuthProvider>
     </ErrorBoundary>
   );
 }
 
 // Component for protected routes that preserves intended destination
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user } = useSupabaseAuth();
   const location = useLocation();
-  
+
   if (!user) {
     // Redirect to login page with current location
     return <Navigate to="/auth/signin" state={{ from: location }} replace />;
   }
-  
+
   return <>{children}</>;
 }
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const { user, loading } = useSupabaseAuth();
 
   if (loading) {
     return (
@@ -67,7 +73,7 @@ function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/auth/signin" element={<SupabaseSignInPage />} />
           <Route path="/auth/signup" element={<SupabaseSignUpPage />} />
-          
+
           {/* Protected routes */}
           <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
           <Route path="/results" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />

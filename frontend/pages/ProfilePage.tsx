@@ -1,36 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '../contexts/AuthContext';
+import { useAuth as useSupabaseAuth } from '../contexts/SupabaseAuthContext';
 import { User, Crown, Zap, Target, Calendar } from 'lucide-react';
 import { LevelProgressCard } from '../components/LevelProgressCard';
-import backend from '~backend/client';
-
-import type { UserProfile } from '~backend/auth/auth';
 
 export function ProfilePage() {
-  const { user } = useAuth();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user: profile, isSignedIn, isLoading } = useAuth();
+  const { user: supabaseUser } = useSupabaseAuth();
 
-  useEffect(() => {
-    const loadProfile = async () => {
-      if (!user) return;
-      
-      try {
-        const response = await backend.auth.getProfile();
-        setProfile(response);
-      } catch (error) {
-        console.error('Failed to load profile:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadProfile();
-  }, [user]);
-
-  if (!user) {
+  if (!isSignedIn) {
     return (
       <div className="text-center text-slate-400 py-12">
         <User className="h-16 w-16 mx-auto mb-4 text-slate-500" />
@@ -52,7 +32,7 @@ export function ProfilePage() {
   const formatTimeAgo = (date: Date) => {
     const now = new Date();
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 24) return `${diffInHours}h ago`;
     const days = Math.floor(diffInHours / 24);
     return `${days}d ago`;
@@ -71,10 +51,10 @@ export function ProfilePage() {
             )}
           </div>
         </div>
-        
+
         <div>
           <h1 className="text-3xl font-bold text-foreground">
-            {profile?.username || user?.username || 'User'}
+            {profile?.username || supabaseUser?.user_metadata?.username || 'User'}
           </h1>
           <p className="text-muted-foreground">@{profile?.username || 'user'}</p>
           {profile?.isPremium && (
