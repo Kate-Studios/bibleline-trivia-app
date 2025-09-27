@@ -83,14 +83,14 @@ const DEFAULT_RECOMMENDATIONS: PCMSRecommendation[] = [
 
 // Point values for different activities
 const ACTIVITY_POINTS = {
-  'question_answered': 10,
-  'correct_answer': 25,
-  'game_completed': 100,
-  'daily_login': 5,
-  'streak_milestone': 50,
-  'share_result': 15,
-  'view_explanation': 5,
-  'recommendation_clicked': 0
+  'question_answered': 1,
+  'correct_answer': 5,
+  'game_completed': 10,
+  'daily_login': 2,
+  'streak_milestone': 15,
+  'share_result': 5,
+  'view_explanation': 2,
+  'recommendation_clicked': 1
 };
 
 export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
