@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -24,18 +25,30 @@ import { PremiumPage } from './pages/PremiumPage';
 
 const ROUTER_BASENAME = import.meta.env.BASE_URL ?? '/';
 
+// Create a client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+    },
+  },
+});
+
 function App() {
   return (
     <ErrorBoundary>
-      <SupabaseAuthProvider>
-        <BackendAuthProvider>
-          <PCMSProvider>
-            <Router basename={ROUTER_BASENAME}>
-              <AppRoutes />
-            </Router>
-          </PCMSProvider>
-        </BackendAuthProvider>
-      </SupabaseAuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <SupabaseAuthProvider>
+          <BackendAuthProvider>
+            <PCMSProvider>
+              <Router basename={ROUTER_BASENAME}>
+                <AppRoutes />
+              </Router>
+            </PCMSProvider>
+          </BackendAuthProvider>
+        </SupabaseAuthProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 }
