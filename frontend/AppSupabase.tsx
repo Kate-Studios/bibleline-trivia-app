@@ -17,13 +17,11 @@ import { ChatPage } from './pages/ChatPage';
 import { FriendsPage } from './pages/FriendsPage';
 import { PremiumPage } from './pages/PremiumPage';
 
-const ROUTER_BASENAME = import.meta.env.BASE_URL ?? '/';
-
 function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <Router basename={ROUTER_BASENAME}>
+        <Router>
           <AppRoutes />
         </Router>
       </AuthProvider>
