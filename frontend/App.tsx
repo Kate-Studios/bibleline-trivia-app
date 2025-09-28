@@ -22,13 +22,15 @@ import { SupabaseChatPage } from './pages/SupabaseChatPage';
 import { FriendsPage } from './pages/FriendsPage';
 import { PremiumPage } from './pages/PremiumPage';
 
+const ROUTER_BASENAME = import.meta.env.BASE_URL ?? '/';
+
 function App() {
   return (
     <ErrorBoundary>
       <SupabaseAuthProvider>
         <BackendAuthProvider>
           <PCMSProvider>
-            <Router>
+            <Router basename={ROUTER_BASENAME}>
               <AppRoutes />
             </Router>
           </PCMSProvider>
