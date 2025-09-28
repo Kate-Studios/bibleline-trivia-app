@@ -79,7 +79,13 @@
    VITE_SUPABASE_URL=https://your-project.supabase.co
    VITE_SUPABASE_ANON_KEY=your-anon-key
    ```
-4. If you use Supabase Edge Functions that require elevated privileges, store the service role key securely (e.g. in Encore/Leap secrets) as `SUPABASE_SERVICE_ROLE_KEY`.
+4. Copy `backend/.env.example` to `backend/.env` (ignored by git) and populate:
+   ```env
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   ```
+   For Encore Cloud deployments, set the same keys using `encore env set <environment> SUPABASE_URL ...` so the backend can access them securely.
+5. If you use Supabase Edge Functions that require elevated privileges, store the service role key securely (e.g. in Encore/Leap secrets) as `SUPABASE_SERVICE_ROLE_KEY`.
 
 ### 2. Set Up the Database
 You can apply the Supabase migrations via the CLI or manually through the SQL editor.

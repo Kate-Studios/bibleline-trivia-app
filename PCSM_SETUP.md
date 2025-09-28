@@ -87,6 +87,20 @@ OPENAI_API_KEY=your-openai-key   # optional for enhanced recommendations
 #### Encore/Leap Secrets
 Store any privileged keys (service role, OpenAI, etc.) using your deployment platform's secret manager so Encore services can access them securely.
 
+For local development copy `backend/.env.example` to `backend/.env` and fill in:
+
+```env
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+When running on Encore Cloud, configure the same keys with:
+
+```bash
+encore env set <environment> SUPABASE_URL https://your-project-ref.supabase.co
+encore env set <environment> SUPABASE_SERVICE_ROLE_KEY your-service-role-key
+```
+
 ### 5. Configure Row Level Security (RLS)
 Enable RLS on all analytics tables and add policies to restrict access to the authenticated user.
 
