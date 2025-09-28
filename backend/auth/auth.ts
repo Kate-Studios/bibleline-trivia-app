@@ -5,16 +5,9 @@ import { getAuthData } from "~encore/auth";
 import { createClient } from '@supabase/supabase-js';
 import { game } from "~encore/clients";
 
-// Load Supabase configuration from the environment
-const supabaseUrl = process.env.SUPABASE_URL;
-if (!supabaseUrl) {
-  throw new Error("Supabase URL is not configured. Set the SUPABASE_URL environment variable.");
-}
-
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!supabaseServiceKey) {
-  throw new Error("Supabase service role key is not configured. Set the SUPABASE_SERVICE_ROLE_KEY environment variable.");
-}
+// Use hardcoded Supabase config for now
+const supabaseUrl = 'https://kipkqtgyocuiuaffmzca.supabase.co';
+const supabaseServiceKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpcGtxdGd5b2N1aXVhZmZtemNhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1ODc3MjcxNywiZXhwIjoyMDc0MzQ4NzE3fQ.yqO7EPMU82CqELHEz5E3DT7oOF5HfSj7TxPGYMqn-7Q';
 
 // Initialize Supabase client with service key for admin operations
 const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
