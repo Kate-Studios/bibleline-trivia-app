@@ -67,14 +67,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signUp = async (email: string, password: string, username: string) => {
     try {
+      const redirectTo =
+        import.meta.env.VITE_SUPABASE_REDIRECT_URL ||
+        (typeof window !== 'undefined'
+          ? `${window.location.origin}/auth/signin`
+          : undefined);
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             username: username,
-          }
-        }
+          },
+          ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
+        },
       });
 
       return { error };
