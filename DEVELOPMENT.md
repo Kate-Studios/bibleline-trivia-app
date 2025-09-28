@@ -25,7 +25,13 @@ npm install -g bun
    cd backend
    ```
 
-2. Start the Encore development server:
+2. Copy the example environment file and fill in your Supabase credentials:
+   ```bash
+   cp .env.example .env
+   # edit .env to set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+3. Start the Encore development server:
    ```bash
    encore run
    ```
