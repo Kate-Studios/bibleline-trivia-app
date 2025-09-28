@@ -343,7 +343,7 @@ export namespace auth {
         }
 
         /**
-         * syncUser is called by the frontend after a user signs in with Clerk.
+         * syncUser is called by the frontend after a user signs in with Supabase.
          * It creates or updates the user in our local database.
          */
         public async syncUser(): Promise<ResponseType<typeof api_auth_auth_syncUser>> {
