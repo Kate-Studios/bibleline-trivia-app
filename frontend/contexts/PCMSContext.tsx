@@ -1,7 +1,6 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './SupabaseAuthContext';
 import { supabase } from '../lib/supabase';
-import { useToast } from '@/components/ui/use-toast';
 
 export interface PCMSActivity {
   action: string;
@@ -100,26 +99,6 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [recommendations, setRecommendations] = useState<PCMSRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [edgeFunctionsAvailable, setEdgeFunctionsAvailable] = useState(false);
-  const { toast } = useToast();
-  const offlineToastShownRef = useRef(false);
-
-  const notifyEdgeFunctionFailure = (description: string) => {
-    if (!offlineToastShownRef.current) {
-      toast({
-        title: 'PCSM service unavailable',
-        description: `${description} Falling back to your saved progress.`,
-        variant: 'destructive',
-      });
-      offlineToastShownRef.current = true;
-      return;
-    }
-
-    toast({
-      title: 'PCSM service issue',
-      description,
-      variant: 'destructive',
-    });
-  };
 
   useEffect(() => {
     if (user?.id) {
@@ -147,51 +126,21 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.id, isLoading]);
 
   const checkEdgeFunctionsHealth = async (): Promise<boolean> => {
-    if (!user?.id) {
-      return false;
-    }
-
-    try {
-      const { error } = await supabase.functions.invoke('getCompoundValue', {
-        body: { userId: user.id, healthCheck: true }
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      return true;
-    } catch (error) {
-      console.warn('Edge Functions health check failed:', error);
-      notifyEdgeFunctionFailure('We could not reach the PCSM service.');
-      return false;
-    }
+    // Disable Edge Functions for Leap environment since we're using Encore.ts backend
+    console.info('Edge Functions disabled - using local storage fallback');
+    return false;
   };
 
   const initializeData = async () => {
     try {
       setIsLoading(true);
-      const healthy = await checkEdgeFunctionsHealth();
-      setEdgeFunctionsAvailable(healthy);
-
-      if (healthy) {
-        try {
-          await Promise.all([
-            refreshCompoundValueInternal(),
-            refreshRecommendationsInternal()
-          ]);
-        } catch (error) {
-          console.error('Error loading PCSM data from Edge Functions:', error);
-          setEdgeFunctionsAvailable(false);
-          notifyEdgeFunctionFailure('Unable to load PCSM data from the cloud.');
-          loadFromLocalStorage();
-        }
-      } else {
-        loadFromLocalStorage();
-      }
+      
+      // Skip Edge Functions entirely for Leap environment
+      setEdgeFunctionsAvailable(false);
+      console.info('Using local storage for PCSM data (Edge Functions disabled)');
+      loadFromLocalStorage();
     } catch (error) {
       console.error('Error initializing PCSM data:', error);
-      notifyEdgeFunctionFailure('We ran into a problem initializing PCSM.');
       loadFromLocalStorage();
     } finally {
       setIsLoading(false);
@@ -269,30 +218,33 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const trackActivity = async (action: string, contentId: string) => {
     if (!user?.id) return;
-
-    if (!edgeFunctionsAvailable) {
-      trackActivityLocally(action, contentId);
-      return;
-    }
-
+    
     try {
-      const { error } = await supabase.functions.invoke('trackActivity', {
-        body: {
-          userId: user.id,
-          action,
-          contentId
+      if (edgeFunctionsAvailable) {
+        // Try Edge Function first
+        try {
+          const { error } = await supabase.functions.invoke('trackActivity', {
+            body: { 
+              userId: user.id,
+              action,
+              contentId 
+            }
+          });
+
+          if (error) throw error;
+          await refreshCompoundValueInternal();
+        } catch (error) {
+          console.warn('Edge Function trackActivity failed, using local fallback:', error);
+          setEdgeFunctionsAvailable(false);
+          trackActivityLocally(action, contentId);
         }
-      });
-
-      if (error) {
-        throw error;
+      } else {
+        // Use local fallback
+        trackActivityLocally(action, contentId);
       }
-
-      await refreshCompoundValueInternal();
     } catch (error) {
-      console.warn('Edge Function trackActivity failed, using local fallback:', error);
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('We could not record your activity online.');
+      console.error('Error tracking activity:', error);
+      // Still try local fallback as last resort
       trackActivityLocally(action, contentId);
     }
   };
@@ -324,67 +276,25 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const unlockFeatureLocally = (feature: string): boolean => {
-    if (!user?.id) return false;
-
-    try {
-      const unlockedFeatures = JSON.parse(
-        localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
-      );
-      if (!unlockedFeatures.includes(feature)) {
-        unlockedFeatures.push(feature);
-        localStorage.setItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`, JSON.stringify(unlockedFeatures));
-      }
-      return true;
-    } catch (storageError) {
-      console.warn('Error writing to localStorage:', storageError);
-      return false;
-    }
-  };
-
-  const isFeatureUnlockedLocally = (feature: string): boolean => {
-    if (!user?.id) return false;
-
-    try {
-      const unlockedFeatures = JSON.parse(
-        localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
-      );
-      return unlockedFeatures.includes(feature);
-    } catch (storageError) {
-      console.warn('Error reading from localStorage:', storageError);
-      return false;
-    }
-  };
-
   const refreshCompoundValue = async () => {
-    if (!edgeFunctionsAvailable) {
-      loadFromLocalStorage();
-      return;
-    }
-
-    try {
-      await refreshCompoundValueInternal();
-    } catch (error) {
-      console.warn('Refresh compound value failed, Edge Functions may not be available');
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('Unable to refresh your XP from the cloud.');
-      loadFromLocalStorage();
+    if (edgeFunctionsAvailable) {
+      try {
+        await refreshCompoundValueInternal();
+      } catch (error) {
+        console.warn('Refresh compound value failed, Edge Functions may not be available');
+        setEdgeFunctionsAvailable(false);
+      }
     }
   };
 
   const refreshRecommendations = async () => {
-    if (!edgeFunctionsAvailable) {
-      loadFromLocalStorage();
-      return;
-    }
-
-    try {
-      await refreshRecommendationsInternal();
-    } catch (error) {
-      console.warn('Refresh recommendations failed, Edge Functions may not be available');
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('Unable to refresh recommendations right now.');
-      loadFromLocalStorage();
+    if (edgeFunctionsAvailable) {
+      try {
+        await refreshRecommendationsInternal();
+      } catch (error) {
+        console.warn('Refresh recommendations failed, Edge Functions may not be available');
+        setEdgeFunctionsAvailable(false);
+      }
     }
   };
 
@@ -393,27 +303,43 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (edgeFunctionsAvailable) {
-        const { error } = await supabase.functions.invoke('unlockFeature', {
-          body: {
-            userId: user.id,
-            feature
-          }
-        });
+        try {
+          const { error } = await supabase.functions.invoke('unlockFeature', {
+            body: { 
+              userId: user.id,
+              feature 
+            }
+          });
 
-        if (error) {
-          console.warn('Edge Function unlockFeature error:', error);
-          throw error;
+          if (error) {
+            console.warn('Edge Function unlockFeature error:', error);
+            throw error;
+          }
+          return true;
+        } catch (error) {
+          console.warn('Edge Function unlockFeature failed, using local fallback:', error);
+          setEdgeFunctionsAvailable(false);
+          // Continue to local fallback
+        }
+      }
+      
+      // Local fallback
+      try {
+        const unlockedFeatures = JSON.parse(
+          localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
+        );
+        if (!unlockedFeatures.includes(feature)) {
+          unlockedFeatures.push(feature);
+          localStorage.setItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`, JSON.stringify(unlockedFeatures));
         }
         return true;
+      } catch (storageError) {
+        console.warn('Error writing to localStorage:', storageError);
+        return false;
       }
-
-      // Local fallback when health check failed
-      return unlockFeatureLocally(feature);
     } catch (error) {
       console.error('Error unlocking feature:', error);
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('Unable to unlock this feature online right now.');
-      return unlockFeatureLocally(feature);
+      return false;
     }
   };
 
@@ -422,27 +348,39 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (edgeFunctionsAvailable) {
-        const { data, error } = await supabase.functions.invoke('checkFeature', {
-          body: {
-            userId: user.id,
-            feature
+        try {
+          const { data, error } = await supabase.functions.invoke('checkFeature', {
+            body: { 
+              userId: user.id,
+              feature 
+            }
+          });
+
+          if (error) {
+            console.warn('Edge Function checkFeature error:', error);
+            throw error;
           }
-        });
-
-        if (error) {
-          console.warn('Edge Function checkFeature error:', error);
-          throw error;
+          return data?.unlocked || false;
+        } catch (error) {
+          console.warn('Edge Function checkFeature failed, using local fallback:', error);
+          setEdgeFunctionsAvailable(false);
+          // Continue to local fallback
         }
-        return data?.unlocked || false;
       }
-
-      // Local fallback when health check failed
-      return isFeatureUnlockedLocally(feature);
+      
+      // Local fallback
+      try {
+        const unlockedFeatures = JSON.parse(
+          localStorage.getItem(`${STORAGE_KEYS.UNLOCKED_FEATURES}_${user.id}`) || '[]'
+        );
+        return unlockedFeatures.includes(feature);
+      } catch (storageError) {
+        console.warn('Error reading from localStorage:', storageError);
+        return false;
+      }
     } catch (error) {
       console.error('Error checking feature:', error);
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('Unable to verify feature unlock status.');
-      return isFeatureUnlockedLocally(feature);
+      return false;
     }
   };
 
@@ -451,30 +389,28 @@ export const PCMSProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (edgeFunctionsAvailable) {
-        const { error } = await supabase.functions.invoke('logAnalytics', {
-          body: {
-            userId: user.id,
-            event,
-            metrics: metrics || {}
-          }
-        });
+        try {
+          const { error } = await supabase.functions.invoke('logAnalytics', {
+            body: { 
+              userId: user.id,
+              event,
+              metrics: metrics || {}
+            }
+          });
 
-        if (error) {
-          throw error;
+          if (error) throw error;
+        } catch (error) {
+          console.warn('Edge Function logAnalytics failed:', error);
+          setEdgeFunctionsAvailable(false);
         }
       }
-
+      
       // For local fallback, just log to console in debug mode
       if (process.env.NODE_ENV === 'development') {
         console.log('Analytics event (local):', { event, metrics, userId: user.id });
       }
     } catch (error) {
       console.error('Error logging analytics:', error);
-      setEdgeFunctionsAvailable(false);
-      notifyEdgeFunctionFailure('Unable to send analytics event.');
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Analytics event (local fallback):', { event, metrics, userId: user.id });
-      }
     }
   };
 

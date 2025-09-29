@@ -573,7 +573,8 @@ export namespace logging {
  * Import the endpoint handlers to derive the types for the client.
  */
 import {
-    getQuestions as api_trivia_questions_getQuestions
+    getQuestions as api_trivia_questions_getQuestions,
+    seedQuestions as api_trivia_questions_seedQuestions
 } from "~backend/trivia/questions";
 
 export namespace trivia {
@@ -584,6 +585,7 @@ export namespace trivia {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.getQuestions = this.getQuestions.bind(this)
+            this.seedQuestions = this.seedQuestions.bind(this)
         }
 
         /**
@@ -593,6 +595,15 @@ export namespace trivia {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI(`/trivia/questions`, {method: "POST", body: JSON.stringify(params)})
             return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_trivia_questions_getQuestions>
+        }
+
+        /**
+         * Initializes the database with sample questions.
+         */
+        public async seedQuestions(): Promise<ResponseType<typeof api_trivia_questions_seedQuestions>> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI(`/trivia/seed`, {method: "POST", body: undefined})
+            return JSON.parse(await resp.text(), dateReviver) as ResponseType<typeof api_trivia_questions_seedQuestions>
         }
     }
 }
