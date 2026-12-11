@@ -80,3 +80,15 @@
 
 \- Legacy gameplay and database features pending migration.
 
+\### Firestore User Profiles
+
+\- Created secure Firestore user collection.
+
+\- Implemented persistent user profiles.
+
+\- Connected profile page to Firebase.
+
+\- Protected XP and premium membership fields.
+
+\- All five profile security tests passed.
+

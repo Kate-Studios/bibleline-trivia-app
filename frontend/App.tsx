@@ -21,7 +21,7 @@ import { FirebaseSignInPage } from "./pages/FirebaseSignInPage";
 import { FirebaseSignUpPage } from "./pages/FirebaseSignUpPage";
 import { FirebaseForgotPasswordPage } from "./pages/FirebaseForgotPasswordPage";
 import { FirebaseVerifyEmailPage } from "./pages/FirebaseVerifyEmailPage";
-
+import { FirebaseProfilePage } from "./pages/FirebaseProfilePage";
 function ProtectedRoute({
   children,
 }: {
@@ -103,11 +103,17 @@ function AppRoutes() {
             path="/auth/verify-email"
             element={<FirebaseVerifyEmailPage />}
           />
-
+<Route
+  path="/profile"
+  element={
+    <ProtectedRoute>
+      <FirebaseProfilePage />
+    </ProtectedRoute>
+  }
+/>
           {[
             "game",
             "results",
-            "profile",
             "badges",
             "chat",
             "friends",
