@@ -36,3 +36,17 @@
 
 \- Migrate authentication from Supabase to Firebase.
 
+\### Firebase Authentication
+
+\- Created Firebase authentication service.
+
+\- Registration: PASSED.
+
+\- Login: PASSED.
+
+\- Verified test account in Firebase Console.
+
+\- Password recovery: testing pending.
+
+\- Original application interface unchanged.
+
