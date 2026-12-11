@@ -1,0 +1,38 @@
+\# BibleLine Development Changelog
+
+
+
+\## 2026-12-11
+
+
+
+\### Completed
+
+\- Created development branch.
+
+\- Configured Vercel deployment.
+
+\- Created Firebase development project.
+
+\- Enabled Firebase Authentication and Firestore.
+
+\- Installed Firebase SDK.
+
+\- Created Firebase connection module.
+
+
+
+\### Testing
+
+\- Original application build: PASSED.
+
+\- Firebase initialization: PASSED.
+
+\- Firestore unauthorized access protection: PASSED.
+
+
+
+\### Next
+
+\- Migrate authentication from Supabase to Firebase.
+

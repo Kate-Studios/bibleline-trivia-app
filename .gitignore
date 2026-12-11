@@ -4,3 +4,5 @@ encore.gen.cue
 /.encore
 node_modules
 /encore.gen
+frontend/.env.development.local
+frontend/dist/
