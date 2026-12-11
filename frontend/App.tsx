@@ -1,113 +1,167 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from '@/components/ui/toaster';
-
-import { ErrorBoundary } from './components/ErrorBoundary';
+import React from "react";
 import {
-  AuthProvider as SupabaseAuthProvider,
-  useAuth as useSupabaseAuth,
-} from './contexts/SupabaseAuthContext';
-import { AuthProvider as BackendAuthProvider } from './contexts/AuthContext';
-import { PCMSProvider } from './contexts/PCMSContext';
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  Link,
+} from "react-router-dom";
 
-import { SupabaseHeader } from './components/SupabaseHeader';
-import { HomePage } from './pages/HomePage';
-import { SupabaseSignInPage } from './pages/SupabaseSignInPage';
-import { SupabaseSignUpPage } from './pages/SupabaseSignUpPage';
-import { GamePage } from './pages/GamePage';
-import { ResultsPage } from './pages/ResultsPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { BadgesPage } from './pages/BadgesPage';
-import { SupabaseChatPage } from './pages/SupabaseChatPage';
-import { FriendsPage } from './pages/FriendsPage';
-import { PremiumPage } from './pages/PremiumPage';
+import { Toaster } from "@/components/ui/toaster";
 
-const ROUTER_BASENAME = import.meta.env.BASE_URL ?? '/';
+import {
+  FirebaseAuthProvider,
+  useFirebaseAuth,
+} from "./contexts/FirebaseAuthContext";
 
-// Create a client
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 5 * 60 * 1000, // 5 minutes
-    },
-  },
-});
+import { FirebaseHeader } from "./components/FirebaseHeader";
+import { HomePage } from "./pages/HomePage";
+import { FirebaseSignInPage } from "./pages/FirebaseSignInPage";
+import { FirebaseSignUpPage } from "./pages/FirebaseSignUpPage";
+import { FirebaseForgotPasswordPage } from "./pages/FirebaseForgotPasswordPage";
+import { FirebaseVerifyEmailPage } from "./pages/FirebaseVerifyEmailPage";
 
-function App() {
-  return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <SupabaseAuthProvider>
-          <BackendAuthProvider>
-            <PCMSProvider>
-              <Router basename={ROUTER_BASENAME}>
-                <AppRoutes />
-              </Router>
-            </PCMSProvider>
-          </BackendAuthProvider>
-        </SupabaseAuthProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
-  );
-}
-
-// Component for protected routes that preserves intended destination
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useSupabaseAuth();
+function ProtectedRoute({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user } = useFirebaseAuth();
   const location = useLocation();
 
   if (!user) {
-    // Redirect to login page with current location
-    return <Navigate to="/auth/signin" state={{ from: location }} replace />;
+    return (
+      <Navigate
+        to="/auth/signin"
+        state={{ from: location }}
+        replace
+      />
+    );
+  }
+
+  if (!user.emailVerified) {
+    return <Navigate to="/auth/verify-email" replace />;
   }
 
   return <>{children}</>;
 }
 
+function MigrationPending() {
+  return (
+    <div className="text-center py-12 space-y-4">
+      <h1 className="text-2xl font-bold">
+        Development in Progress
+      </h1>
+
+      <p className="text-slate-400">
+        This feature is being connected to Firebase.
+      </p>
+
+      <Link to="/" className="text-sky-400">
+        Return Home
+      </Link>
+    </div>
+  );
+}
+
 function AppRoutes() {
-  const { user, loading } = useSupabaseAuth();
+  const { loading } = useFirebaseAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
-          <p className="text-slate-400">Loading...</p>
-        </div>
+      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center">
+        Loading BibleLine...
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100">
-      <SupabaseHeader />
+      <FirebaseHeader />
+
       <main className="container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/auth/signin" element={<SupabaseSignInPage />} />
-          <Route path="/auth/signup" element={<SupabaseSignUpPage />} />
 
-          {/* Protected routes */}
-          <Route path="/game" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
-          <Route path="/results" element={<ProtectedRoute><ResultsPage /></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-          <Route path="/badges" element={<ProtectedRoute><BadgesPage /></ProtectedRoute>} />
-          <Route path="/chat" element={<ProtectedRoute><SupabaseChatPage /></ProtectedRoute>} />
-          <Route path="/friends" element={<ProtectedRoute><FriendsPage /></ProtectedRoute>} />
-          <Route path="/premium" element={<ProtectedRoute><PremiumPage /></ProtectedRoute>} />
+          <Route
+            path="/auth/signin"
+            element={<FirebaseSignInPage />}
+          />
 
-          {/* Redirect old routes */}
-          <Route path="/sign-in" element={<Navigate to="/auth/signin" />} />
-          <Route path="/sign-up" element={<Navigate to="/auth/signup" />} />
-          <Route path="/login" element={<Navigate to="/auth/signin" />} />
-          <Route path="/signup" element={<Navigate to="/auth/signup" />} />
+          <Route
+            path="/auth/signup"
+            element={<FirebaseSignUpPage />}
+          />
+
+          <Route
+            path="/auth/forgot-password"
+            element={<FirebaseForgotPasswordPage />}
+          />
+
+          <Route
+            path="/auth/verify-email"
+            element={<FirebaseVerifyEmailPage />}
+          />
+
+          {[
+            "game",
+            "results",
+            "profile",
+            "badges",
+            "chat",
+            "friends",
+            "premium",
+          ].map((path) => (
+            <Route
+              key={path}
+              path={`/${path}`}
+              element={
+                <ProtectedRoute>
+                  <MigrationPending />
+                </ProtectedRoute>
+              }
+            />
+          ))}
+
+          <Route
+            path="/sign-in"
+            element={<Navigate to="/auth/signin" replace />}
+          />
+
+          <Route
+            path="/sign-up"
+            element={<Navigate to="/auth/signup" replace />}
+          />
+
+          <Route
+            path="/login"
+            element={<Navigate to="/auth/signin" replace />}
+          />
+
+          <Route
+            path="/signup"
+            element={<Navigate to="/auth/signup" replace />}
+          />
+
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
         </Routes>
       </main>
+
       <Toaster />
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <FirebaseAuthProvider>
+      <Router basename={import.meta.env.BASE_URL}>
+        <AppRoutes />
+      </Router>
+    </FirebaseAuthProvider>
+  );
+}

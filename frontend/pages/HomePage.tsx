@@ -2,12 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '../contexts/SupabaseAuthContext';
-import { PCMSDashboard } from '../components/PCMSDashboard';
+import { useFirebaseAuth } from '../contexts/FirebaseAuthContext';
+
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 
 export function HomePage() {
-  const { user, loading } = useAuth();
+  const { user, loading } = useFirebaseAuth();
 
   if (loading) {
     return (
@@ -56,11 +56,7 @@ export function HomePage() {
         )}
       </div>
 
-      {/* PCSM Dashboard for signed-in users */}
-      {user && (
-        <PCMSDashboard />
-      )}
-
+      
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         <Card className="bg-slate-800 border-slate-700">
