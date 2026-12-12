@@ -65,10 +65,9 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
         setTimeLeft(timeLeft - 1);
       }, 1000);
       return () => clearTimeout(timer);
-    } else if (timeLeft === 0) {
-      // Auto-submit when time runs out
-      handleSubmit();
-    }
+    } else if (timeLeft === 0 && !isSubmitting) {
+  onSubmitAnswer("");
+}
   }, [timeLeft, question.game_type, handleSubmit]);
 
   const handleOptionClick = (index: number) => {

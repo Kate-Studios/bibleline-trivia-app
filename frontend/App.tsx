@@ -22,6 +22,7 @@ import { FirebaseSignUpPage } from "./pages/FirebaseSignUpPage";
 import { FirebaseForgotPasswordPage } from "./pages/FirebaseForgotPasswordPage";
 import { FirebaseVerifyEmailPage } from "./pages/FirebaseVerifyEmailPage";
 import { FirebaseProfilePage } from "./pages/FirebaseProfilePage";
+import { FirebaseGamePage } from "./pages/FirebaseGamePage";
 function ProtectedRoute({
   children,
 }: {
@@ -111,14 +112,22 @@ function AppRoutes() {
     </ProtectedRoute>
   }
 />
-          {[
-            "game",
-            "results",
-            "badges",
-            "chat",
-            "friends",
-            "premium",
-          ].map((path) => (
+          <Route
+  path="/game"
+  element={
+    <ProtectedRoute>
+      <FirebaseGamePage />
+    </ProtectedRoute>
+  }
+/>
+
+{[
+  "results",
+  "badges",
+  "chat",
+  "friends",
+  "premium",
+].map((path) => (
             <Route
               key={path}
               path={`/${path}`}

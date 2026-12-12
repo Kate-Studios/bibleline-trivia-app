@@ -1,0 +1,312 @@
+[
+  {
+    "id": "q001",
+    "question": "Who was the first man created by God?",
+    "options": [
+      "Adam",
+      "Noah",
+      "Abraham",
+      "Moses"
+    ],
+    "correctAnswer": "Adam",
+    "difficulty": "easy",
+    "category": "People",
+    "verseReference": "Genesis 2:7",
+    "explanation": "God formed man from the dust of the ground and breathed into his nostrils the breath of life.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q002",
+    "question": "How many days and nights did it rain during the flood?",
+    "options": [
+      "30",
+      "40",
+      "50",
+      "60"
+    ],
+    "correctAnswer": "40",
+    "difficulty": "easy",
+    "category": "History",
+    "verseReference": "Genesis 7:12",
+    "explanation": "The rain fell for forty days and forty nights during Noah's flood.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q003",
+    "question": "Who was known as the \"man after God's own heart\"?",
+    "options": [
+      "Solomon",
+      "David",
+      "Samuel",
+      "Saul"
+    ],
+    "correctAnswer": "David",
+    "difficulty": "medium",
+    "category": "People",
+    "verseReference": "1 Samuel 13:14",
+    "explanation": "David was described as a man after God's own heart despite his flaws.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q004",
+    "question": "What did Jesus say is the greatest commandment?",
+    "options": [
+      "Love your neighbor",
+      "Do not steal",
+      "Love God with all your heart",
+      "Honor your parents"
+    ],
+    "correctAnswer": "Love God with all your heart",
+    "difficulty": "medium",
+    "category": "Salvation",
+    "verseReference": "Matthew 22:37-38",
+    "explanation": "Jesus said the greatest commandment is to love God with all your heart, soul, and mind.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q005",
+    "question": "How many books are in the New Testament?",
+    "options": [
+      "25",
+      "26",
+      "27",
+      "28"
+    ],
+    "correctAnswer": "27",
+    "difficulty": "easy",
+    "category": "Wisdom",
+    "verseReference": "",
+    "explanation": "The New Testament contains 27 books, from Matthew to Revelation.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q006",
+    "question": "Who wrote the most books in the New Testament?",
+    "options": [
+      "Peter",
+      "John",
+      "Paul",
+      "Luke"
+    ],
+    "correctAnswer": "Paul",
+    "difficulty": "medium",
+    "category": "People",
+    "verseReference": "",
+    "explanation": "Paul wrote 13 or 14 books (depending on authorship of Hebrews), more than any other author.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q007",
+    "question": "What does \"Emmanuel\" mean?",
+    "options": [
+      "God saves",
+      "God is with us",
+      "God is great",
+      "God provides"
+    ],
+    "correctAnswer": "God is with us",
+    "difficulty": "medium",
+    "category": "Salvation",
+    "verseReference": "Matthew 1:23",
+    "explanation": "Emmanuel means \"God with us\" and was a name prophesied for Jesus.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q008",
+    "question": "How many plagues did God send upon Egypt?",
+    "options": [
+      "8",
+      "9",
+      "10",
+      "11"
+    ],
+    "correctAnswer": "10",
+    "difficulty": "easy",
+    "category": "Miracles",
+    "verseReference": "Exodus 7-12",
+    "explanation": "God sent ten plagues upon Egypt before Pharaoh released the Israelites.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q009",
+    "question": "Who was the oldest person mentioned in the Bible?",
+    "options": [
+      "Adam",
+      "Noah",
+      "Methuselah",
+      "Abraham"
+    ],
+    "correctAnswer": "Methuselah",
+    "difficulty": "hard",
+    "category": "People",
+    "verseReference": "Genesis 5:27",
+    "explanation": "Methuselah lived 969 years, making him the oldest person recorded in the Bible.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q010",
+    "question": "What was the name of the garden where Adam and Eve lived?",
+    "options": [
+      "Garden of Gethsemane",
+      "Garden of Eden",
+      "Garden of Olives",
+      "Garden of Paradise"
+    ],
+    "correctAnswer": "Garden of Eden",
+    "difficulty": "easy",
+    "category": "History",
+    "verseReference": "Genesis 2:8",
+    "explanation": "God planted a garden in Eden and placed Adam there to tend it.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q011",
+    "question": "Jesus was born in Jerusalem.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correctAnswer": "False",
+    "difficulty": "easy",
+    "category": "History",
+    "verseReference": "Luke 2:4-7",
+    "explanation": "Jesus was born in Bethlehem, not Jerusalem.",
+    "gameType": "true_false"
+  },
+  {
+    "id": "q012",
+    "question": "Moses parted the Red Sea.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correctAnswer": "True",
+    "difficulty": "medium",
+    "category": "Miracles",
+    "verseReference": "Exodus 14:21",
+    "explanation": "Moses stretched out his hand and the Lord divided the sea.",
+    "gameType": "true_false"
+  },
+  {
+    "id": "q013",
+    "question": "God created man in His own _____.",
+    "options": [
+      "image"
+    ],
+    "correctAnswer": "image",
+    "difficulty": "easy",
+    "category": "Wisdom",
+    "verseReference": "Genesis 1:27",
+    "explanation": "So God created man in his own image.",
+    "gameType": "fill_blank"
+  },
+  {
+    "id": "q014",
+    "question": "The wages of sin is _____.",
+    "options": [
+      "death"
+    ],
+    "correctAnswer": "death",
+    "difficulty": "medium",
+    "category": "Salvation",
+    "verseReference": "Romans 6:23",
+    "explanation": "For the wages of sin is death, but the gift of God is eternal life.",
+    "gameType": "fill_blank"
+  },
+  {
+    "id": "q015",
+    "question": "How many disciples did Jesus choose?",
+    "options": [
+      "10",
+      "11",
+      "12",
+      "13"
+    ],
+    "correctAnswer": "12",
+    "difficulty": "easy",
+    "category": "People",
+    "verseReference": "Mark 3:14",
+    "explanation": "Jesus chose twelve disciples to be with him.",
+    "gameType": "timed_challenge"
+  },
+  {
+    "id": "q016",
+    "question": "What did Jesus turn water into?",
+    "options": [
+      "Milk",
+      "Wine",
+      "Oil",
+      "Honey"
+    ],
+    "correctAnswer": "Wine",
+    "difficulty": "easy",
+    "category": "Miracles",
+    "verseReference": "John 2:9",
+    "explanation": "Jesus turned water into wine at the wedding in Cana.",
+    "gameType": "timed_challenge"
+  },
+  {
+    "id": "q017",
+    "question": "Who was swallowed by a great fish?",
+    "options": [
+      "Jonah",
+      "Job",
+      "Joshua",
+      "Joel"
+    ],
+    "correctAnswer": "Jonah",
+    "difficulty": "easy",
+    "category": "People",
+    "verseReference": "Jonah 1:17",
+    "explanation": "The Lord prepared a great fish to swallow Jonah.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q018",
+    "question": "Who interpreted dreams in Egypt?",
+    "options": [
+      "Joseph",
+      "Moses",
+      "Aaron",
+      "Jacob"
+    ],
+    "correctAnswer": "Joseph",
+    "difficulty": "medium",
+    "category": "People",
+    "verseReference": "Genesis 41:15",
+    "explanation": "Pharaoh called Joseph to interpret his dreams.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q019",
+    "question": "Who prophesied the birth of Jesus in Isaiah?",
+    "options": [
+      "Isaiah",
+      "Jeremiah",
+      "Ezekiel",
+      "Daniel"
+    ],
+    "correctAnswer": "Isaiah",
+    "difficulty": "medium",
+    "category": "Prophecy",
+    "verseReference": "Isaiah 7:14",
+    "explanation": "Isaiah prophesied that a virgin would conceive and bear a son.",
+    "gameType": "multiple_choice"
+  },
+  {
+    "id": "q020",
+    "question": "The Messiah will come from which city?",
+    "options": [
+      "Jerusalem",
+      "Nazareth",
+      "Bethlehem",
+      "Capernaum"
+    ],
+    "correctAnswer": "Bethlehem",
+    "difficulty": "medium",
+    "category": "Prophecy",
+    "verseReference": "Micah 5:2",
+    "explanation": "Micah prophesied the Messiah would come from Bethlehem.",
+    "gameType": "multiple_choice"
+  }
+]

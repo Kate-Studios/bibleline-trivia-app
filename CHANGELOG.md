@@ -92,3 +92,25 @@
 
 \- All five profile security tests passed.
 
+\## 2026-12-12
+
+
+
+\### Firebase Gameplay
+
+\- Migrated 20 original Bible trivia questions.
+
+\- Connected gameplay to Firestore.
+
+\- Restored all four game modes.
+
+\- Restored category and difficulty filtering.
+
+\- Fixed timed question expiration.
+
+\- Implemented practice scoring and answer explanations.
+
+\- All four gameplay modes tested successfully.
+
+\- Trusted scoring and persistent results pending.
+

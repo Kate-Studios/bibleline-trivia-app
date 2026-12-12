@@ -33,7 +33,12 @@ service cloud.firestore {
 
       allow list, update, delete: if false;
     }
+match /questions/{questionId} {
+  allow read: if request.auth != null
+    && request.auth.token.email_verified == true;
 
+  allow write: if false;
+}
     match /{document=**} {
       allow read, write: if false;
     }
