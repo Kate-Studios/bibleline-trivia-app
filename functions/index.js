@@ -1,0 +1,392 @@
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { randomUUID } = require("node:crypto");
+
+initializeApp();
+
+const db = getFirestore();
+
+function requireUser(request) {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required.");
+  }
+
+  if (request.auth.token.email_verified !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "Email verification required."
+    );
+  }
+
+  return request.auth.uid;
+}
+
+function publicQuestion(question) {
+  return {
+    id: question.id,
+    question: question.question,
+    options: question.gameType === "fill_blank"
+      ? []
+      : question.options,
+    difficulty: question.difficulty,
+    category: question.category,
+    gameType: question.gameType,
+    verseReference: question.verseReference,
+  };
+}
+
+function deadline(question) {
+  return question.gameType === "timed_challenge"
+    ? Date.now() + 30000
+    : null;
+}
+
+function calculateLevel(xp, currentLevel) {
+  let level = currentLevel || 1;
+
+  // Levels 5 and above require the original achievement
+  // and milestone gates, which will be migrated later.
+  while (level < 4) {
+    const needed = Math.round(
+      100 * Math.pow(1.5, level) / 50
+    ) * 50;
+
+    if (xp < needed) break;
+
+    level++;
+  }
+
+  return level;
+}
+
+function calculateXP(score, total, difficulty) {
+  let xp = score;
+
+  if (score === total && total >= 5) {
+    xp += 50;
+  }
+
+  if (difficulty === "hard") {
+    xp = Math.floor(xp * 1.5);
+  }
+
+  return xp;
+}
+
+function calculateStreak(profile, today) {
+  if (profile.lastPlayedDay === today) {
+    return profile.streak || 1;
+  }
+
+  const yesterday = new Date(
+    Date.now() - 86400000
+  ).toISOString().slice(0, 10);
+
+  return profile.lastPlayedDay === yesterday
+    ? (profile.streak || 0) + 1
+    : 1;
+}
+
+exports.startGame = onCall(async (request) => {
+  const uid = requireUser(request);
+
+  const {
+    gameType = "all",
+    difficulty = "all",
+    category = "all",
+    questionCount = 10,
+  } = request.data || {};
+
+  if (![5, 10, 15, 20].includes(questionCount)) {
+    throw new HttpsError(
+      "invalid-argument",
+      "Invalid question count."
+    );
+  }
+
+  const modes = [
+    "all",
+    "multiple_choice",
+    "true_false",
+    "fill_blank",
+    "timed_challenge",
+  ];
+
+  const categories = [
+    "all", "People", "Miracles",
+    "Salvation", "History", "Prophecy", "Wisdom",
+  ];
+
+  if (
+    !modes.includes(gameType) ||
+    !["all", "easy", "medium", "hard"].includes(difficulty) ||
+    !categories.includes(category)
+  ) {
+    throw new HttpsError("invalid-argument", "Invalid game settings.");
+  }
+
+  const snapshot = await db.collection("questions").get();
+
+  const questions = snapshot.docs
+    .map(doc => ({ ...doc.data(), id: doc.id }))
+    .filter(question =>
+      (gameType === "all" || question.gameType === gameType) &&
+      (difficulty === "all" || question.difficulty === difficulty) &&
+      (category === "all" || question.category === category)
+    );
+
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [questions[i], questions[j]] =
+      [questions[j], questions[i]];
+  }
+
+  const selected = questions.slice(0, questionCount);
+
+  if (!selected.length) {
+    throw new HttpsError(
+      "not-found",
+      "No questions match these settings."
+    );
+  }
+
+  const gameId = randomUUID();
+  const deadlineMs = deadline(selected[0]);
+
+  // Private server-side game state.
+  await db.collection("activeGames").doc(uid).set({
+    gameId,
+    uid,
+    questions: selected,
+    index: 0,
+    score: 0,
+    status: "playing",
+    difficulty,
+    gameType,
+    category,
+    deadlineMs,
+    startedAt: FieldValue.serverTimestamp(),
+  });
+
+  return {
+    gameId,
+    questionIndex: 0,
+    totalQuestions: selected.length,
+    question: publicQuestion(selected[0]),
+    deadlineMs,
+  };
+});
+
+exports.submitAnswer = onCall(async (request) => {
+  const uid = requireUser(request);
+
+  const { gameId, questionIndex, answer } = request.data || {};
+
+  if (
+    typeof gameId !== "string" ||
+    !Number.isInteger(questionIndex) ||
+    typeof answer !== "string" ||
+    answer.length > 300
+  ) {
+    throw new HttpsError("invalid-argument", "Invalid answer.");
+  }
+
+  const gameRef = db.collection("activeGames").doc(uid);
+  const profileRef = db.collection("users").doc(uid);
+
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(gameRef);
+
+    if (!snapshot.exists) {
+      throw new HttpsError("not-found", "Game not found.");
+    }
+
+    const game = snapshot.data();
+
+    if (game.gameId !== gameId) {
+      throw new HttpsError("failed-precondition", "Game changed.");
+    }
+
+    // Return the previously saved response on a retry.
+    if (
+      game.lastFeedback &&
+      game.lastFeedback.questionIndex === questionIndex
+    ) {
+      return game.lastFeedback;
+    }
+
+    if (
+      game.status !== "playing" ||
+      game.index !== questionIndex
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Question unavailable."
+      );
+    }
+
+    const question = game.questions[game.index];
+
+    const expired =
+      game.deadlineMs !== null &&
+      Date.now() >= game.deadlineMs;
+
+    if (!answer.trim() && !expired) {
+      throw new HttpsError(
+        "invalid-argument",
+        "An answer is required."
+      );
+    }
+
+    const correct = !expired &&
+      answer.trim().toLowerCase() ===
+      question.correctAnswer.trim().toLowerCase();
+
+    const score = game.score + (correct ? 1 : 0);
+    const total = game.questions.length;
+    const completed = game.index + 1 === total;
+
+    const feedback = {
+      questionIndex,
+      correct,
+      correctAnswer: question.correctAnswer,
+      explanation: question.explanation,
+      score,
+      totalQuestions: total,
+      completed,
+    };
+
+    if (completed) {
+      const profileSnapshot =
+        await transaction.get(profileRef);
+
+      const profile = profileSnapshot.exists
+        ? profileSnapshot.data()
+        : {
+            uid,
+            username: String(
+              request.auth.token.name || "Player"
+            ).trim().slice(0, 50) || "Player",
+            xp: 0,
+            level: 1,
+            streak: 0,
+            isPremium: false,
+            createdAt: FieldValue.serverTimestamp(),
+          };
+
+      const earnedXP = calculateXP(
+        score,
+        total,
+        game.difficulty
+      );
+
+      const totalXP = (profile.xp || 0) + earnedXP;
+      const level = calculateLevel(totalXP, profile.level);
+      const today = new Date().toISOString().slice(0, 10);
+      const streak = calculateStreak(profile, today);
+
+      transaction.set(profileRef, {
+        ...profile,
+        xp: totalXP,
+        level,
+        streak,
+        lastPlayedDay: today,
+      });
+
+      transaction.create(
+        profileRef.collection("games").doc(gameId),
+        {
+          gameId,
+          uid,
+          score,
+          totalQuestions: total,
+          earnedXP,
+          gameType: game.gameType,
+          category: game.category,
+          difficulty: game.difficulty,
+          completedAt: FieldValue.serverTimestamp(),
+        }
+      );
+
+      feedback.earnedXP = earnedXP;
+      feedback.totalXP = totalXP;
+      feedback.level = level;
+      feedback.streak = streak;
+    }
+
+    transaction.update(gameRef, {
+      score,
+      status: completed ? "completed" : "feedback",
+      lastFeedback: feedback,
+    });
+
+    return feedback;
+  });
+});
+
+exports.nextQuestion = onCall(async (request) => {
+  const uid = requireUser(request);
+
+  const { gameId, questionIndex } = request.data || {};
+
+  if (
+    typeof gameId !== "string" ||
+    !Number.isInteger(questionIndex)
+  ) {
+    throw new HttpsError("invalid-argument", "Invalid question.");
+  }
+
+  const gameRef = db.collection("activeGames").doc(uid);
+
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(gameRef);
+
+    if (!snapshot.exists) {
+      throw new HttpsError("not-found", "Game not found.");
+    }
+
+    const game = snapshot.data();
+
+    if (game.gameId !== gameId) {
+      throw new HttpsError("failed-precondition", "Game changed.");
+    }
+
+    if (
+      game.status === "playing" &&
+      game.index === questionIndex
+    ) {
+      return {
+        questionIndex,
+        question: publicQuestion(game.questions[game.index]),
+        deadlineMs: game.deadlineMs,
+      };
+    }
+
+    if (
+      game.status !== "feedback" ||
+      questionIndex !== game.index + 1
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Next question unavailable."
+      );
+    }
+
+    const question = game.questions[questionIndex];
+    const deadlineMs = deadline(question);
+
+    transaction.update(gameRef, {
+      index: questionIndex,
+      status: "playing",
+      deadlineMs,
+    });
+
+    return {
+      questionIndex,
+      question: publicQuestion(question),
+      deadlineMs,
+    };
+  });
+});

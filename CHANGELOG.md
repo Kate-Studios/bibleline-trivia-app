@@ -114,3 +114,15 @@
 
 \- Trusted scoring and persistent results pending.
 
+\### Server-side scoring and progression
+
+\- Added server-side scoring, timed answers, and duplicate reward protection.
+
+\- Completed games save history, XP, level, and streak together.
+
+\- Verified the gameplay and profile flow in the browser using the Firebase emulators.
+
+\- Passed all 13 backend checks, including game history privacy and XP write protection.
+
+\- Advancement beyond Level 4 is pending migration of achievement and milestone requirements.
+

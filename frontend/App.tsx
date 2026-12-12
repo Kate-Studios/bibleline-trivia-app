@@ -23,6 +23,9 @@ import { FirebaseForgotPasswordPage } from "./pages/FirebaseForgotPasswordPage";
 import { FirebaseVerifyEmailPage } from "./pages/FirebaseVerifyEmailPage";
 import { FirebaseProfilePage } from "./pages/FirebaseProfilePage";
 import { FirebaseGamePage } from "./pages/FirebaseGamePage";
+import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
+import { usingEmulators } from "./lib/firebase";
+
 function ProtectedRoute({
   children,
 }: {
@@ -104,30 +107,34 @@ function AppRoutes() {
             path="/auth/verify-email"
             element={<FirebaseVerifyEmailPage />}
           />
-<Route
-  path="/profile"
-  element={
-    <ProtectedRoute>
-      <FirebaseProfilePage />
-    </ProtectedRoute>
-  }
-/>
-          <Route
-  path="/game"
-  element={
-    <ProtectedRoute>
-      <FirebaseGamePage />
-    </ProtectedRoute>
-  }
-/>
 
-{[
-  "results",
-  "badges",
-  "chat",
-  "friends",
-  "premium",
-].map((path) => (
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <FirebaseProfilePage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/game"
+            element={
+              <ProtectedRoute>
+                {usingEmulators
+                  ? <FirebaseTrustedGamePage />
+                  : <FirebaseGamePage />}
+              </ProtectedRoute>
+            }
+          />
+
+          {[
+            "results",
+            "badges",
+            "chat",
+            "friends",
+            "premium",
+          ].map((path) => (
             <Route
               key={path}
               path={`/${path}`}
