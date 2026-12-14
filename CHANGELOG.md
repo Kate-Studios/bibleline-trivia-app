@@ -126,3 +126,5 @@
 
 \- Advancement beyond Level 4 is pending migration of achievement and milestone requirements.
 
+\- Removed the unused Supabase frontend entry point (`frontend/AppSupabase.tsx`). Verified with `npx vite build`.
+
