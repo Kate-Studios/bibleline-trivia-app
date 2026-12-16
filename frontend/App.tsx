@@ -25,7 +25,7 @@ import { FirebaseProfilePage } from "./pages/FirebaseProfilePage";
 import { FirebaseGamePage } from "./pages/FirebaseGamePage";
 import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
 import { usingEmulators } from "./lib/firebase";
-
+import { FirebaseGameHistoryPage } from "./pages/FirebaseGameHistoryPage";
 function ProtectedRoute({
   children,
 }: {
@@ -128,8 +128,18 @@ function AppRoutes() {
             }
           />
 
+                    <Route
+            path="/results"
+            element={
+              <ProtectedRoute>
+                {usingEmulators
+                  ? <FirebaseGameHistoryPage />
+                  : <MigrationPending />}
+              </ProtectedRoute>
+            }
+          />
+
           {[
-            "results",
             "badges",
             "chat",
             "friends",

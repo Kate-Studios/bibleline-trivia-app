@@ -127,4 +127,6 @@
 \- Advancement beyond Level 4 is pending migration of achievement and milestone requirements.
 
 \- Removed the unused Supabase frontend entry point (`frontend/AppSupabase.tsx`). Verified with `npx vite build`.
+- Added Game History for emulator play. Verified that completed rounds appear newest first with the correct score and XP, and that the game completion screen links to history.
 
+- Added Game History for emulator play. Verified the link from the completion screen, newest-first ordering, and matching scores and XP.

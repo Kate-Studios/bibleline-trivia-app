@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { GameSetup } from "../components/game/GameSetup";
@@ -18,16 +19,12 @@ import type {
 
 export function FirebaseTrustedGamePage() {
   const [game, setGame] = useState<ServerGame | null>(null);
-  const [feedback, setFeedback] =
-    useState<AnswerFeedback | null>(null);
-
+  const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
   const [score, setScore] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [finished, setFinished] = useState(false);
-
-  const [pendingAnswer, setPendingAnswer] =
-    useState<string | null>(null);
+  const [pendingAnswer, setPendingAnswer] = useState<string | null>(null);
 
   const locked = useRef(false);
 
@@ -131,16 +128,22 @@ export function FirebaseTrustedGamePage() {
           Game results saved successfully.
         </p>
 
-        <Button onClick={() => {
-          setGame(null);
-          setFeedback(null);
-          setFinished(false);
-          setPendingAnswer(null);
-          setError("");
-          setScore(0);
-        }}>
+        <Button
+          onClick={() => {
+            setGame(null);
+            setFeedback(null);
+            setFinished(false);
+            setPendingAnswer(null);
+            setError("");
+            setScore(0);
+          }}
+        >
           Play Again
         </Button>
+
+        <Link to="/results" className="block text-sky-400 hover:underline">
+          View Game History
+        </Link>
       </div>
     );
   }
@@ -154,10 +157,7 @@ export function FirebaseTrustedGamePage() {
           </p>
         )}
 
-        <GameSetup
-          onStartGame={startGame}
-          isLoading={busy}
-        />
+        <GameSetup onStartGame={startGame} isLoading={busy} />
       </>
     );
   }
@@ -166,7 +166,6 @@ export function FirebaseTrustedGamePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-
       <div className="flex justify-between text-slate-400">
         <span>
           Question {game.questionIndex + 1} of{" "}
@@ -216,7 +215,6 @@ export function FirebaseTrustedGamePage() {
 
       {feedback && (
         <div className="bg-slate-800 rounded-lg p-6 space-y-4">
-
           <h2 className="text-xl font-bold">
             {feedback.correct ? "Correct!" : "Incorrect"}
           </h2>
@@ -231,13 +229,8 @@ export function FirebaseTrustedGamePage() {
             {question.verseReference}
           </p>
 
-          <Button
-            disabled={busy}
-            onClick={nextQuestion}
-          >
-            {feedback.completed
-              ? "View Results"
-              : "Next Question"}
+          <Button disabled={busy} onClick={nextQuestion}>
+            {feedback.completed ? "View Results" : "Next Question"}
           </Button>
         </div>
       )}
