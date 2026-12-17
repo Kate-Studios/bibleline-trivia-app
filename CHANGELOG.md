@@ -130,3 +130,4 @@
 - Added Game History for emulator play. Verified that completed rounds appear newest first with the correct score and XP, and that the game completion screen links to history.
 
 - Added Game History for emulator play. Verified the link from the completion screen, newest-first ordering, and matching scores and XP.
+- Removed the unused Clerk publishable-key configuration. Verified the Vite build and local homepage and sign-in screens.
