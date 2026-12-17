@@ -134,3 +134,7 @@
 - Removed the unused Supabase question exporter. Verified that a local Firebase emulator round still loads questions.
 
 - Removed the unused Supabase connection test component. Verified the Vite build and local homepage and sign-in screens.
+- Added a preview configuration switch for server-scored play and Game History. Verified the Vite build.
+
+
+

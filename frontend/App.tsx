@@ -26,6 +26,8 @@ import { FirebaseGamePage } from "./pages/FirebaseGamePage";
 import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
 import { usingEmulators } from "./lib/firebase";
 import { FirebaseGameHistoryPage } from "./pages/FirebaseGameHistoryPage";
+const useScoredGameplay =
+  usingEmulators || import.meta.env.VITE_ENABLE_SCORED_GAMEPLAY === "true";
 function ProtectedRoute({
   children,
 }: {
@@ -121,7 +123,7 @@ function AppRoutes() {
             path="/game"
             element={
               <ProtectedRoute>
-                {usingEmulators
+                {useScoredGameplay
                   ? <FirebaseTrustedGamePage />
                   : <FirebaseGamePage />}
               </ProtectedRoute>
@@ -132,7 +134,7 @@ function AppRoutes() {
             path="/results"
             element={
               <ProtectedRoute>
-                {usingEmulators
+                {useScoredGameplay
                   ? <FirebaseGameHistoryPage />
                   : <MigrationPending />}
               </ProtectedRoute>
