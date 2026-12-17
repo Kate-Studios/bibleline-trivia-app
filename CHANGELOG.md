@@ -133,4 +133,4 @@
 - Removed the unused Clerk publishable-key configuration. Verified the Vite build and local homepage and sign-in screens.
 - Removed the unused Supabase question exporter. Verified that a local Firebase emulator round still loads questions.
 
-
+- Removed the unused Supabase connection test component. Verified the Vite build and local homepage and sign-in screens.
