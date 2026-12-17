@@ -131,3 +131,6 @@
 
 - Added Game History for emulator play. Verified the link from the completion screen, newest-first ordering, and matching scores and XP.
 - Removed the unused Clerk publishable-key configuration. Verified the Vite build and local homepage and sign-in screens.
+- Removed the unused Supabase question exporter. Verified that a local Firebase emulator round still loads questions.
+
+
