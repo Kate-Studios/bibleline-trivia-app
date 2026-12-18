@@ -25,6 +25,7 @@ import { FirebaseGamePage } from "./pages/FirebaseGamePage";
 import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
 import { FirebaseGameHistoryPage } from "./pages/FirebaseGameHistoryPage";
 import { FirebasePricingPage } from "./pages/FirebasePricingPage";
+import { FirebaseQuestionImportPage } from "./pages/FirebaseQuestionImportPage";
 import { usingEmulators } from "./lib/firebase";
 
 const useScoredGameplay =
@@ -136,6 +137,15 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <FirebasePricingPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/questions"
+            element={
+              <ProtectedRoute>
+                <FirebaseQuestionImportPage />
               </ProtectedRoute>
             }
           />

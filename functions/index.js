@@ -390,3 +390,5 @@ exports.nextQuestion = onCall(async (request) => {
     };
   });
 });
+
+exports.importQuestions = require("./question-import").questionImport(db);
