@@ -59,7 +59,7 @@ export function HomePage() {
       
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Book className="h-5 w-5 text-sky-400" />
@@ -76,7 +76,7 @@ export function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Trophy className="h-5 w-5 text-sky-400" />
@@ -93,7 +93,7 @@ export function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <MessageSquare className="h-5 w-5 text-sky-400" />
@@ -110,7 +110,7 @@ export function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Zap className="h-5 w-5 text-sky-400" />
@@ -127,7 +127,7 @@ export function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Book className="h-5 w-5 text-sky-400" />
@@ -144,7 +144,7 @@ export function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700">
+        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Crown className="h-5 w-5 text-red-400" />
