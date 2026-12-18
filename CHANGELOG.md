@@ -138,7 +138,7 @@
 - Added a blue hover border, soft shadow, and 8-pixel lift to the landing-page feature cards. The lift respects reduced-motion preferences.
 - Fixed direct visits and refreshes on BibleLine pages in Vercel.
 - Added a BibleLine pricing page with Free Forever, Supporter, and Premium plans. Paid plans are marked Coming soon.
-
+- Removed the unused Supabase Premium page after replacing it with the Firebase pricing page.
 
 
 
