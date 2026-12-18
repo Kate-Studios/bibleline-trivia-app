@@ -139,7 +139,7 @@
 - Fixed direct visits and refreshes on BibleLine pages in Vercel.
 - Added a BibleLine pricing page with Free Forever, Supporter, and Premium plans. Paid plans are marked Coming soon.
 - Removed the unused Supabase Premium page after replacing it with the Firebase pricing page.
-
+- Removed the retired PCMS dashboard and its unused UI components.
 
 
 
