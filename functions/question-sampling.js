@@ -23,9 +23,15 @@ function samplingFields(id, { gameType, difficulty, category }) {
 
 async function selectQuestions(collection, settings, pivot = randomBytes(32).toString("hex")) {
   const { gameType, difficulty, category, questionCount } = settings;
-  const query = collection
-    .where("sampleScopes", "array-contains", scope(gameType, difficulty, category))
-    .orderBy("sampleKey");
+  const timed = gameType === "timed_challenge";
+  const matchingScope = scope(gameType, difficulty, category);
+  const matching = timed
+    ? collection.where("sampleScopes", "array-contains-any", [
+      matchingScope,
+      scope("multiple_choice", difficulty, category),
+    ])
+    : collection.where("sampleScopes", "array-contains", matchingScope);
+  const query = matching.orderBy("sampleKey");
   const first = await query.startAt(pivot).limit(questionCount).get();
   const docs = [...first.docs];
   const missing = questionCount - docs.length;
@@ -36,7 +42,10 @@ async function selectQuestions(collection, settings, pivot = randomBytes(32).toS
 
   const questions = docs.map((doc) => {
     const { sampleKey, sampleScopes, ...data } = doc.data();
-    return { ...data, id: doc.id };
+    const roundMode = timed ? "timed_challenge" : (
+      data.gameType === "timed_challenge" ? "multiple_choice" : data.gameType
+    );
+    return { ...data, id: doc.id, gameType: roundMode };
   });
   for (let index = questions.length - 1; index > 0; index--) {
     const other = randomInt(index + 1);

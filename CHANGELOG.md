@@ -154,3 +154,6 @@
 
 
 - Bounded Firestore question reads per game while preserving game settings and randomized rounds.
+
+
+- Let Timed Challenge share the multiple-choice question bank and reserve timers for timed rounds.
