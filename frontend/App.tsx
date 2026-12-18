@@ -9,7 +9,6 @@ import {
 } from "react-router-dom";
 
 import { Toaster } from "@/components/ui/toaster";
-
 import {
   FirebaseAuthProvider,
   useFirebaseAuth,
@@ -24,15 +23,14 @@ import { FirebaseVerifyEmailPage } from "./pages/FirebaseVerifyEmailPage";
 import { FirebaseProfilePage } from "./pages/FirebaseProfilePage";
 import { FirebaseGamePage } from "./pages/FirebaseGamePage";
 import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
-import { usingEmulators } from "./lib/firebase";
 import { FirebaseGameHistoryPage } from "./pages/FirebaseGameHistoryPage";
+import { FirebasePricingPage } from "./pages/FirebasePricingPage";
+import { usingEmulators } from "./lib/firebase";
+
 const useScoredGameplay =
   usingEmulators || import.meta.env.VITE_ENABLE_SCORED_GAMEPLAY === "true";
-function ProtectedRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user } = useFirebaseAuth();
   const location = useLocation();
 
@@ -56,9 +54,7 @@ function ProtectedRoute({
 function MigrationPending() {
   return (
     <div className="text-center py-12 space-y-4">
-      <h1 className="text-2xl font-bold">
-        Development in Progress
-      </h1>
+      <h1 className="text-2xl font-bold">Development in Progress</h1>
 
       <p className="text-slate-400">
         This feature is being connected to Firebase.
@@ -89,22 +85,12 @@ function AppRoutes() {
       <main className="container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<HomePage />} />
-
-          <Route
-            path="/auth/signin"
-            element={<FirebaseSignInPage />}
-          />
-
-          <Route
-            path="/auth/signup"
-            element={<FirebaseSignUpPage />}
-          />
-
+          <Route path="/auth/signin" element={<FirebaseSignInPage />} />
+          <Route path="/auth/signup" element={<FirebaseSignUpPage />} />
           <Route
             path="/auth/forgot-password"
             element={<FirebaseForgotPasswordPage />}
           />
-
           <Route
             path="/auth/verify-email"
             element={<FirebaseVerifyEmailPage />}
@@ -123,30 +109,38 @@ function AppRoutes() {
             path="/game"
             element={
               <ProtectedRoute>
-                {useScoredGameplay
-                  ? <FirebaseTrustedGamePage />
-                  : <FirebaseGamePage />}
+                {useScoredGameplay ? (
+                  <FirebaseTrustedGamePage />
+                ) : (
+                  <FirebaseGamePage />
+                )}
               </ProtectedRoute>
             }
           />
 
-                    <Route
+          <Route
             path="/results"
             element={
               <ProtectedRoute>
-                {useScoredGameplay
-                  ? <FirebaseGameHistoryPage />
-                  : <MigrationPending />}
+                {useScoredGameplay ? (
+                  <FirebaseGameHistoryPage />
+                ) : (
+                  <MigrationPending />
+                )}
               </ProtectedRoute>
             }
           />
 
-          {[
-            "badges",
-            "chat",
-            "friends",
-            "premium",
-          ].map((path) => (
+          <Route
+            path="/premium"
+            element={
+              <ProtectedRoute>
+                <FirebasePricingPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {["badges", "chat", "friends"].map((path) => (
             <Route
               key={path}
               path={`/${path}`}
@@ -162,26 +156,19 @@ function AppRoutes() {
             path="/sign-in"
             element={<Navigate to="/auth/signin" replace />}
           />
-
           <Route
             path="/sign-up"
             element={<Navigate to="/auth/signup" replace />}
           />
-
           <Route
             path="/login"
             element={<Navigate to="/auth/signin" replace />}
           />
-
           <Route
             path="/signup"
             element={<Navigate to="/auth/signup" replace />}
           />
-
-          <Route
-            path="*"
-            element={<Navigate to="/" replace />}
-          />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
