@@ -151,3 +151,6 @@
 ## 2026-12-18
 
 - Added an admin-only CSV question importer with duplicate review and create-only writes.
+
+
+- Bounded Firestore question reads per game while preserving game settings and randomized rounds.

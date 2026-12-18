@@ -1,3 +1,4 @@
+const { selectQuestions } = require("./question-sampling");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -126,24 +127,12 @@ exports.startGame = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "Invalid game settings.");
   }
 
-  const snapshot = await db.collection("questions").get();
-
-  const questions = snapshot.docs
-    .map(doc => ({ ...doc.data(), id: doc.id }))
-    .filter(question =>
-      (gameType === "all" || question.gameType === gameType) &&
-      (difficulty === "all" || question.difficulty === difficulty) &&
-      (category === "all" || question.category === category)
-    );
-
-  for (let i = questions.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-
-    [questions[i], questions[j]] =
-      [questions[j], questions[i]];
-  }
-
-  const selected = questions.slice(0, questionCount);
+  const selected = await selectQuestions(db.collection("questions"), {
+    gameType,
+    difficulty,
+    category,
+    questionCount,
+  });
 
   if (!selected.length) {
     throw new HttpsError(

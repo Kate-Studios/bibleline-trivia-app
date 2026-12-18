@@ -1,3 +1,4 @@
+const { samplingFields } = require("./question-sampling");
 const { createHash } = require("node:crypto");
 const { defineString } = require("firebase-functions/params");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -149,7 +150,7 @@ function questionImport(db) {
     for (const row of selected) {
       const data = rows[row - 1].data;
       const id = "csv-" + digest(normalize(data.question));
-      batch.create(collection.doc(id), { ...data, id });
+      batch.create(collection.doc(id), { ...data, id, ...samplingFields(id, data) });
     }
     try {
       await batch.commit();
