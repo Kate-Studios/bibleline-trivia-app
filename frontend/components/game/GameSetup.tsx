@@ -41,10 +41,10 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-200">Game Type</label>
               <Select value={gameType} onValueChange={(value: string) => setGameType(value as string | 'all')}>
-                <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
+                <SelectTrigger className="min-h-11 bg-slate-900 border-slate-500 text-base font-medium text-slate-100 hover:border-sky-400 focus-visible:border-sky-400 focus-visible:ring-sky-400/40">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-700 border-slate-600">
+                <SelectContent className="bg-slate-900 border-slate-600 text-slate-100 [&_[role=option]]:min-h-10 [&_[role=option]]:text-base [&_[role=option][data-state=checked]]:bg-sky-950 [&_[role=option][data-state=checked]]:text-sky-200 [&_[role=option][data-highlighted]]:bg-slate-700 [&_[role=option][data-highlighted]]:text-white">
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
                   <SelectItem value="true_false">True/False</SelectItem>
@@ -57,10 +57,10 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-200">Category</label>
               <Select value={category} onValueChange={(value: string) => setCategory(value)}>
-                <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
+                <SelectTrigger className="min-h-11 bg-slate-900 border-slate-500 text-base font-medium text-slate-100 hover:border-sky-400 focus-visible:border-sky-400 f">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-700 border-slate-600">
+                <SelectContent className="bg-slate-900 border-slate-600 text-slate-100 [&_[role=option]]:min-h-10 [&_[role=option]]:text-base [&_[role=option][data-state=checked]]:bg-sky-950 [&_[role=option][data-state=checked]]:text-sky-200 [&_[role=option][data-highlighted]]:bg-slate-700 [&_[role=option][data-highlighted]]:text-white">
                   <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="People">People</SelectItem>
                   <SelectItem value="Miracles">Miracles</SelectItem>
@@ -75,10 +75,10 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
             <div className="space-y-2">
               <label className="text-sm font-medium text-slate-200">Difficulty</label>
               <Select value={difficulty} onValueChange={(value: string) => setDifficulty(value as 'easy' | 'medium' | 'hard' | 'all')}>
-                <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
+                <SelectTrigger className="min-h-11 bg-slate-900 border-slate-500 text-base font-medium text-slate-100 hover:border-sky-400 focus-visible:border-sky-400 f">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-700 border-slate-600">
+                <SelectContent className="bg-slate-900 border-slate-600 text-slate-100 [&_[role=option]]:min-h-10 [&_[role=option]]:text-base [&_[role=option][data-state=checked]]:bg-sky-950 [&_[role=option][data-state=checked]]:text-sky-200 [&_[role=option][data-highlighted]]:bg-slate-700 [&_[role=option][data-highlighted]]:text-white">
                   <SelectItem value="all">All Difficulties</SelectItem>
                   <SelectItem value="easy">Easy</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
@@ -91,10 +91,10 @@ export function GameSetup({ onStartGame, isLoading }: GameSetupProps) {
           <div className="space-y-2">
             <label className="text-sm font-medium text-slate-200">Number of Questions</label>
             <Select value={questionCount.toString()} onValueChange={(value) => setQuestionCount(parseInt(value))}>
-              <SelectTrigger className="bg-slate-700 border-slate-600 text-slate-200">
+              <SelectTrigger className="min-h-11 bg-slate-900 border-slate-500 text-base font-medium text-slate-100 hover:border-sky-400 focus-visible:border-sky-400 f">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-slate-700 border-slate-600">
+              <SelectContent className="bg-slate-900 border-slate-600 text-slate-100 [&_[role=option]]:min-h-10 [&_[role=option]]:text-base [&_[role=option][data-state=checked]]:bg-sky-950 [&_[role=option][data-state=checked]]:text-sky-200 [&_[role=option][data-highlighted]]:bg-slate-700 [&_[role=option][data-highlighted]]:text-white">
                 <SelectItem value="5">5 Questions</SelectItem>
                 <SelectItem value="10">10 Questions</SelectItem>
                 <SelectItem value="15">15 Questions</SelectItem>
