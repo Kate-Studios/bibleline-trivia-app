@@ -136,5 +136,5 @@
 - Removed the unused Supabase connection test component. Verified the Vite build and local homepage and sign-in screens.
 - Added a preview configuration switch for server-scored play and Game History. Verified the Vite build.
 - Added a blue hover border, soft shadow, and 8-pixel lift to the landing-page feature cards. The lift respects reduced-motion preferences.
-
+- Fixed direct visits and refreshes on BibleLine pages in Vercel.
 
