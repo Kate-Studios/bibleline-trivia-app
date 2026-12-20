@@ -104,8 +104,9 @@ function calculateLevel(xp, currentLevel) {
 function calculateXP(score, total, difficulty) {
   let xp = score;
 
-  if (score === total && total >= 5) {
-    xp += 2 * total;
+  if (total >= 5) {
+    // Scale the bonus with correct answers above half of the round.
+    xp += 2 * Math.max(0, 2 * score - total);
   }
 
   if (difficulty === "hard") {

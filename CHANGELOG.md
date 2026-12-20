@@ -163,3 +163,5 @@
 - Added daily sign-in XP and one-time streak bonuses based on the player time zone.
 
 - Styled the daily sign-in XP notification to match BibleLine.
+
+- Added a graduated XP bonus for strong scored rounds.
