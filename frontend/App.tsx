@@ -1,3 +1,4 @@
+import { FirebaseBadgesPage } from "./pages/FirebaseBadgesPage";
 import React from "react";
 import {
   BrowserRouter as Router,
@@ -152,7 +153,16 @@ function AppRoutes() {
             }
           />
 
-          {["badges", "chat", "friends"].map((path) => (
+          <Route
+            path="/badges"
+            element={
+              <ProtectedRoute>
+                {useScoredGameplay ? <FirebaseBadgesPage /> : <MigrationPending />}
+              </ProtectedRoute>
+            }
+          />
+
+          {["chat", "friends"].map((path) => (
             <Route
               key={path}
               path={`/${path}`}

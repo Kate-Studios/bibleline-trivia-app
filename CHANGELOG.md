@@ -179,3 +179,5 @@
 - Added a live question coverage report to the admin importer.
 
 - Added a question feedback flag and a grouped admin review queue.
+
+- Added the 41-badge catalog and automatic free progression awards.

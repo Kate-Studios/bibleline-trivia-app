@@ -1,3 +1,4 @@
+const { recordBadgeRound, earnedFreeBadges, restoreBadgeStats } = require("./badges");
 const {
   awardProgressionXP, levelProgress, recordPlay, restorePlayProgress,
 } = require("./progression");
@@ -101,6 +102,30 @@ function calculateXP(score, total, difficulty) {
   return xp;
 }
 
+async function loadBadgeStats(transaction, profileRef, timeZone) {
+  const history = await transaction.get(profileRef.collection("games").select(
+    "score", "totalQuestions", "gameType", "category", "difficulty", "review", "completedAt"
+  ));
+  return restoreBadgeStats(history.docs.map((doc) => doc.data()), (date) => localDay(date, timeZone));
+}
+
+exports.getPlayerBadges = onCall(async (request) => {
+  const uid = requireUser(request);
+  const ref = db.collection("users").doc(uid);
+  return db.runTransaction(async (transaction) => {
+    const profile = (await transaction.get(ref)).data();
+    if (!profile) return { earned: [] };
+
+    const timeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(request.data?.timeZone) || "UTC";
+    const stats = profile.badgeStats ?? await loadBadgeStats(transaction, ref, timeZone);
+    const earned = earnedFreeBadges(profile, stats);
+    if (!profile.badgeStats || earned.length !== profile.earnedBadges?.length) {
+      transaction.update(ref, { badgeStats: stats, earnedBadges: earned });
+    }
+    return { earned };
+  });
+});
+
 exports.startGame = onCall(async (request) => {
   const uid = requireUser(request);
 
@@ -156,19 +181,30 @@ exports.startGame = onCall(async (request) => {
   const gameId = randomUUID();
   const deadlineMs = deadline(selected[0]);
 
-  // Private server-side game state.
-  await db.collection("activeGames").doc(uid).set({
-    gameId,
-    uid,
-    questions: selected,
-    index: 0,
-    score: 0,
-    status: "playing",
-    difficulty,
-    gameType,
-    category,
-    deadlineMs,
-    startedAt: FieldValue.serverTimestamp(),
+  const activeRef = db.collection("activeGames").doc(uid);
+  const profileRef = db.collection("users").doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const active = (await transaction.get(activeRef)).data();
+    if (active && active.status !== "completed" && active.questions?.length >= 10 &&
+        Number.isInteger(active.lastFeedback?.questionIndex)) {
+      const profile = (await transaction.get(profileRef)).data();
+      if (profile?.badgeStats?.steady > 0) {
+        transaction.update(profileRef, { "badgeStats.steady": 0 });
+      }
+    }
+    transaction.set(activeRef, {
+      gameId,
+      uid,
+      questions: selected,
+      index: 0,
+      score: 0,
+      status: "playing",
+      difficulty,
+      gameType,
+      category,
+      deadlineMs,
+      startedAt: FieldValue.serverTimestamp(),
+    });
   });
 
   return {
@@ -265,6 +301,8 @@ exports.submitAnswer = onCall(async (request) => {
       ? [...previousReview, {
           questionId: question.id,
           question: question.question,
+          gameType: question.gameType,
+          category: question.category,
           options: question.gameType === "fill_blank" ? [] : question.options ?? [],
           submittedAnswer: answer.trim(),
           correctAnswer: question.correctAnswer,
@@ -298,6 +336,18 @@ exports.submitAnswer = onCall(async (request) => {
       }
       playProgress = recordPlay(playProgress, today, total);
       const progression = levelProgress(totalXP, playProgress.playDays, profile.level);
+      const previousStats = profile.badgeStats ?? await loadBadgeStats(transaction, profileRef, savedTimeZone);
+      const badgeStats = recordBadgeRound(previousStats, {
+        score,
+        totalQuestions: total,
+        gameType: game.gameType,
+        category: game.category,
+        difficulty: game.difficulty,
+        review,
+      });
+      badgeStats.bestStreak = Math.max(badgeStats.bestStreak ?? 0, playProgress.streak);
+      const earnedBadges = earnedFreeBadges(profile, badgeStats);
+
 
       transaction.set(profileRef, {
         ...profile,
@@ -307,6 +357,8 @@ exports.submitAnswer = onCall(async (request) => {
         streak: playProgress.streak,
         lastPlayedDay: today,
         playProgress,
+        badgeStats,
+        earnedBadges,
       });
 
       transaction.create(
