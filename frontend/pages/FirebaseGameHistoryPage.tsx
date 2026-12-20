@@ -12,12 +12,24 @@ import type { Timestamp } from "firebase/firestore";
 import { useFirebaseAuth } from "../contexts/FirebaseAuthContext";
 import { db } from "../lib/firebase";
 
+interface ReviewedAnswer {
+  questionId: string;
+  question: string;
+  submittedAnswer: string;
+  correctAnswer: string;
+  correct: boolean;
+  timedOut: boolean;
+  verseReference: string;
+  explanation: string;
+}
+
 interface CompletedGame {
   id: string;
   score: number;
   totalQuestions: number;
   earnedXP: number;
   completedAt?: Timestamp;
+  review?: ReviewedAnswer[];
 }
 
 export function FirebaseGameHistoryPage() {
@@ -87,6 +99,33 @@ export function FirebaseGameHistoryPage() {
               <p className="text-sm text-slate-400">
                 {game.completedAt?.toDate().toLocaleString() || "Date unavailable"}
               </p>
+              {game.review?.length === game.totalQuestions ? (
+                <details className="mt-3">
+                  <summary className="cursor-pointer font-medium text-sky-300">
+                    Review round
+                  </summary>
+                  <ol className="mt-3 space-y-3">
+                    {game.review.map((answer, index) => (
+                      <li key={index} className="space-y-2 rounded-lg bg-slate-900/70 p-4">
+                        <p className="font-semibold break-words">{index + 1}. {answer.question}</p>
+                        <p className={answer.correct ? "text-emerald-300" : "text-amber-300"}>
+                          {answer.timedOut ? "Time ran out" : answer.correct ? "Correct" : "Incorrect"}
+                        </p>
+                        {!answer.correct && (
+                          <p className="break-words">
+                            Your answer: {answer.submittedAnswer || "No answer submitted"}
+                          </p>
+                        )}
+                        <p className="break-words">Correct answer: {answer.correctAnswer}</p>
+                        {answer.verseReference && <p className="text-sky-300">{answer.verseReference}</p>}
+                        {answer.explanation && <p className="text-slate-300">{answer.explanation}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : (
+                <p className="mt-2 text-sm text-slate-400">Question details are unavailable for this round.</p>
+              )}
             </li>
           ))}
         </ul>

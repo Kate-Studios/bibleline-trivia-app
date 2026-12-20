@@ -288,6 +288,21 @@ exports.submitAnswer = onCall(async (request) => {
       completed,
     };
 
+    // A game already in progress during deployment may lack earlier answers.
+    const previousReview = game.review ?? [];
+    const review = previousReview.length === questionIndex
+      ? [...previousReview, {
+          questionId: question.id,
+          question: question.question,
+          submittedAnswer: answer.trim(),
+          correctAnswer: question.correctAnswer,
+          correct,
+          timedOut: expired,
+          verseReference: question.verseReference ?? "",
+          explanation: question.explanation ?? "",
+        }]
+      : previousReview;
+
     if (completed) {
       const profileSnapshot =
         await transaction.get(profileRef);
@@ -326,6 +341,7 @@ exports.submitAnswer = onCall(async (request) => {
           gameType: game.gameType,
           category: game.category,
           difficulty: game.difficulty,
+          ...(review.length === total ? { review } : {}),
           completedAt: FieldValue.serverTimestamp(),
         }
       );
@@ -340,6 +356,7 @@ exports.submitAnswer = onCall(async (request) => {
       score,
       status: completed ? "completed" : "feedback",
       lastFeedback: feedback,
+      review,
     });
 
     return feedback;

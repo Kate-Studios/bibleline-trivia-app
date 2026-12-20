@@ -6,7 +6,7 @@ import { useFirebaseAuth } from '../contexts/FirebaseAuthContext';
 
 import { Book, Users, Trophy, Zap, Crown, MessageSquare } from 'lucide-react';
 
-export function HomePage() {
+export function HomePage({ showGameHistory = false }: { showGameHistory?: boolean }) {
   const { user, loading } = useFirebaseAuth();
 
   if (loading) {
@@ -53,6 +53,11 @@ export function HomePage() {
               </Button>
             </Link>
           </div>
+        )}
+        {user?.emailVerified && showGameHistory && (
+          <Link to="/results" className="block text-sky-400 hover:underline">
+            View Game History
+          </Link>
         )}
       </div>
 

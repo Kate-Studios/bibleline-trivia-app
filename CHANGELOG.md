@@ -169,3 +169,5 @@
 - Kept the question and submitted answer visible in scored game feedback.
 
 - Simplified correct-answer feedback and kept the answer comparison for missed questions.
+
+- Added a homepage link to Game History and question review for newly completed scored rounds.
