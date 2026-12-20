@@ -50,7 +50,7 @@ const premium = [
   ["Comeback Scholar", "Correctly retry 50 distinct Hard questions you previously missed."],
 ];
 
-const getBadges = httpsCallable<{ timeZone: string }, { earned: string[] }>(
+const getBadges = httpsCallable<{ timeZone: string }, { earned: string[]; supporterActive?: boolean }>(
   functions, "getPlayerBadges"
 );
 
@@ -135,7 +135,7 @@ function BadgeCard({ name, description, group, earned }: {
         <h3 className="font-semibold">{name}</h3>
         <p className="text-sm text-slate-300">{description}</p>
         <p className={`text-sm ${earned ? "text-emerald-300" : "text-slate-400"}`}>
-          {earned ? "Earned" : group === "progression" ? "Locked" : "Coming soon"}
+          {earned ? (group === "supporter" ? "Active" : "Earned") : group === "premium" ? "Coming soon" : "Locked"}
         </p>
       </div>
     </li>
@@ -145,13 +145,13 @@ function BadgeCard({ name, description, group, earned }: {
 export function FirebaseBadgesPage() {
   const { user } = useFirebaseAuth();
   const uid = user?.uid;
-  const [state, setState] = useState<{ uid: string; earned: string[]; error?: string } | null>(null);
+  const [state, setState] = useState<{ uid: string; earned: string[]; supporterActive?: boolean; error?: string } | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     let active = true;
     getBadges({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" })
-      .then(({ data }) => { if (active) setState({ uid, earned: data.earned }); })
+      .then(({ data }) => { if (active) setState({ uid, earned: data.earned, supporterActive: data.supporterActive }); })
       .catch(() => {
         if (active) setState({ uid, earned: [], error: "Could not load your badges. Refresh to try again." });
       });
@@ -187,7 +187,7 @@ export function FirebaseBadgesPage() {
       <div className="space-y-3">
         <h2 className="text-xl font-semibold">Supporter</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
-          <BadgeCard name="BibleLine Supporter" description="Recognizes active Supporter plan membership." group="supporter" earned={false} />
+          <BadgeCard name="BibleLine Supporter" description="Recognizes active Supporter plan membership." group="supporter" earned={state.supporterActive === true} />
         </ul>
       </div>
       <Link to="/game" className="text-sky-400 hover:underline">Play a Game</Link>

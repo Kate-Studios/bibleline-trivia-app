@@ -126,10 +126,11 @@ async function loadBadgeStats(transaction, profileRef, timeZone) {
 
 exports.getPlayerBadges = onCall(async (request) => {
   const uid = requireUser(request);
+  const supporterActive = (await getMembershipPlan(uid)) === "supporter";
   const ref = db.collection("users").doc(uid);
   return db.runTransaction(async (transaction) => {
     const profile = (await transaction.get(ref)).data();
-    if (!profile) return { earned: [] };
+    if (!profile) return { earned: [], supporterActive };
 
     const timeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(request.data?.timeZone) || "UTC";
     const stats = profile.badgeStats ?? await loadBadgeStats(transaction, ref, timeZone);
@@ -137,7 +138,7 @@ exports.getPlayerBadges = onCall(async (request) => {
     if (!profile.badgeStats || earned.length !== profile.earnedBadges?.length) {
       transaction.update(ref, { badgeStats: stats, earnedBadges: earned });
     }
-    return { earned };
+    return { earned, supporterActive };
   });
 });
 
