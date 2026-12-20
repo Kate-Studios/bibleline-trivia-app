@@ -65,7 +65,7 @@ function calculateXP(score, total, difficulty) {
   let xp = score;
 
   if (score === total && total >= 5) {
-    xp += 50;
+    xp += 2 * total;
   }
 
   if (difficulty === "hard") {
