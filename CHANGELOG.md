@@ -165,3 +165,5 @@
 - Styled the daily sign-in XP notification to match BibleLine.
 
 - Added a graduated XP bonus for strong scored rounds.
+
+- Kept the question and submitted answer visible in scored game feedback.

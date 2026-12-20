@@ -19,7 +19,7 @@ import type {
 
 export function FirebaseTrustedGamePage() {
   const [game, setGame] = useState<ServerGame | null>(null);
-  const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
+  const [feedback, setFeedback] = useState<(AnswerFeedback & { submittedAnswer: string }) | null>(null);
   const [score, setScore] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,7 +67,7 @@ export function FirebaseTrustedGamePage() {
       );
 
       setScore(result.score);
-      setFeedback(result);
+      setFeedback({ ...result, submittedAnswer: answer.trim() });
       setPendingAnswer(null);
     } catch {
       setError("Answer submission failed. Please retry.");
@@ -214,25 +214,42 @@ export function FirebaseTrustedGamePage() {
       )}
 
       {feedback && (
-        <div className="bg-slate-800 rounded-lg p-6 space-y-4">
-          <h2 className="text-xl font-bold">
-            {feedback.correct ? "Correct!" : "Incorrect"}
+        <section
+          aria-labelledby="answer-feedback-title"
+          className="space-y-4 rounded-xl border border-slate-700 bg-slate-800 p-5 sm:p-6"
+        >
+          <h2 id="answer-feedback-title" className="text-xl font-semibold text-slate-100">
+            {question.question}
           </h2>
 
-          <p className="text-green-400">
-            Correct answer: {feedback.correctAnswer}
+          <p role="status" className={feedback.correct ? "font-semibold text-emerald-300" : "font-semibold text-amber-300"}>
+            {feedback.correct ? "Correct!" : feedback.submittedAnswer ? "Incorrect" : "Time ran out"}
           </p>
 
-          <p>{feedback.explanation}</p>
+          <dl className="space-y-2 rounded-lg bg-slate-900/60 p-4">
+            <div className="min-w-0">
+              <dt className="text-sm text-slate-300">Your answer</dt>
+              <dd className="break-words text-slate-100">{feedback.submittedAnswer || "No answer submitted"}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-sm text-slate-300">Correct answer</dt>
+              <dd className="break-words font-semibold text-emerald-300">{feedback.correctAnswer}</dd>
+            </div>
+          </dl>
 
-          <p className="text-sky-400">
-            {question.verseReference}
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-sky-300">{question.verseReference}</p>
+            <p className="text-slate-200">{feedback.explanation}</p>
+          </div>
 
-          <Button disabled={busy} onClick={nextQuestion}>
+          <Button
+            disabled={busy}
+            onClick={nextQuestion}
+            className="w-full bg-sky-600 text-white hover:bg-sky-500 sm:w-auto"
+          >
             {feedback.completed ? "View Results" : "Next Question"}
           </Button>
-        </div>
+        </section>
       )}
     </div>
   );
