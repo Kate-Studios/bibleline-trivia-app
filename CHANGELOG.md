@@ -175,3 +175,5 @@
 - Added missed-question study sessions with distinct progress tracking and saved answer choices.
 
 - Extended progression to level 30 with an XP cap, local qualifying play days, and next-level progress.
+
+- Added a live question coverage report to the admin importer.

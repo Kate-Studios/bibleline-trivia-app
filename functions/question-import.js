@@ -118,6 +118,46 @@ function reviewRows(rows, questions) {
   });
 }
 
+function describeCoverage(questions) {
+  const target = 20;
+  const cells = new Map();
+  for (const gameType of ["multiple_choice", "true_false", "fill_blank"]) {
+    for (const category of categories) {
+      for (const difficulty of ["easy", "medium", "hard"]) {
+        cells.set([gameType, difficulty, category].join("|"), { gameType, category, difficulty, count: 0 });
+      }
+    }
+  }
+
+  let timedOnly = 0;
+  let excluded = 0;
+  for (const question of questions) {
+    const { gameType, difficulty, category, sampleScopes, sampleKey } = question;
+    const key = [gameType, difficulty, category].join("|");
+    const cell = cells.get(key);
+    const indexed = typeof sampleKey === "string" && /^[a-f0-9]{64}$/.test(sampleKey) &&
+      Array.isArray(sampleScopes) && sampleScopes.includes(key);
+    if (indexed && cell) {
+      cell.count++;
+    } else if (indexed && gameType === "timed_challenge" &&
+        cells.has(["multiple_choice", difficulty, category].join("|"))) {
+      timedOnly++;
+    } else {
+      excluded++;
+    }
+  }
+
+  return {
+    target,
+    total: questions.length,
+    timedOnly,
+    excluded,
+    cells: [...cells.values()]
+      .map((cell) => ({ ...cell, needed: Math.max(0, target - cell.count) }))
+      .sort((a, b) => b.needed - a.needed),
+  };
+}
+
 function questionImport(db) {
   return onCall(async (request) => {
     const uid = adminUid.value();
@@ -125,6 +165,11 @@ function questionImport(db) {
       throw new HttpsError("permission-denied", "Question import requires an authorized admin account.");
     }
     const { action, csv, selected, reviewId } = request.data ?? {};
+    if (action === "coverage") {
+      const snapshot = await db.collection("questions")
+        .select("gameType", "difficulty", "category", "sampleKey", "sampleScopes").get();
+      return describeCoverage(snapshot.docs.map((doc) => doc.data()));
+    }
     if (!["preview", "import"].includes(action)) {
       throw new HttpsError("invalid-argument", "Choose preview or import.");
     }
