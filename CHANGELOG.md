@@ -183,3 +183,5 @@
 - Added the 41-badge catalog and automatic free progression awards.
 
 - Added metallic badge artwork and earned-only hover effects.
+
+- Added server-verified membership status to the Plans page.

@@ -5,6 +5,7 @@ const {
 const { normalizeTimeZone, localDay, planSignIn } = require("./daily-sign-in");
 const { selectQuestions } = require("./question-sampling");
 const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { randomUUID } = require("node:crypto");
@@ -27,6 +28,20 @@ function requireUser(request) {
 
   return request.auth.uid;
 }
+
+async function getMembershipPlan(uid) {
+  const account = await getAuth().getUser(uid);
+  if (account.disabled || !account.emailVerified) {
+    throw new HttpsError("permission-denied", "An active, verified account is required.");
+  }
+  const plan = account.customClaims?.bibleLinePlan;
+  return plan === "premium" || plan === "supporter" ? plan : "free";
+}
+
+exports.getMembership = onCall(async (request) => {
+  const uid = requireUser(request);
+  return { plan: await getMembershipPlan(uid) };
+});
 
 function initialProfile(request, uid) {
   return {
