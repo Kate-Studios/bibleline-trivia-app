@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { createElement, useEffect } from "react";
+import { Zap } from "lucide-react";
 import { httpsCallable } from "firebase/functions";
 import { toast } from "@/components/ui/use-toast";
 import { functions } from "../lib/firebase";
@@ -34,7 +35,16 @@ export function useDailySignIn(uid: string | undefined) {
         timeZone = data.timeZone;
         lastCheckedDay = data.day;
         if (data.earnedXP > 0) {
-          toast({ title: "Daily sign-in", description: `+ ${data.earnedXP} XP` });
+          toast({
+            title: "Daily sign-in reward",
+            description: createElement(
+              "span",
+              { className: "inline-flex items-center gap-1.5 font-semibold text-amber-300" },
+              createElement(Zap, { className: "h-4 w-4", "aria-hidden": true }),
+              `+${data.earnedXP} XP`
+            ),
+            className: "rounded-xl border-sky-700/60 bg-slate-950 bg-gradient-to-br from-slate-800 to-slate-950 text-slate-100 shadow-lg shadow-slate-950/40",
+          });
         }
       } catch {
         retryAfter = Date.now() + 60000;
