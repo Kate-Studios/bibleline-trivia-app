@@ -26,6 +26,7 @@ import { FirebaseTrustedGamePage } from "./pages/FirebaseTrustedGamePage";
 import { FirebaseGameHistoryPage } from "./pages/FirebaseGameHistoryPage";
 import { FirebasePricingPage } from "./pages/FirebasePricingPage";
 import { FirebaseQuestionImportPage } from "./pages/FirebaseQuestionImportPage";
+import { useDailySignIn } from "./hooks/useDailySignIn";
 import { usingEmulators } from "./lib/firebase";
 
 const useScoredGameplay =
@@ -69,7 +70,8 @@ function MigrationPending() {
 }
 
 function AppRoutes() {
-  const { loading } = useFirebaseAuth();
+  const { loading, user } = useFirebaseAuth();
+  useDailySignIn(useScoredGameplay && user?.emailVerified ? user.uid : undefined);
 
   if (loading) {
     return (

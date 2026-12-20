@@ -159,3 +159,5 @@
 - Let Timed Challenge share the multiple-choice question bank and reserve timers for timed rounds.
 
 - Scaled the perfect-round XP bonus with the number of questions played.
+
+- Added daily sign-in XP and one-time streak bonuses based on the player time zone.

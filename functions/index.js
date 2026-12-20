@@ -1,3 +1,4 @@
+const { normalizeTimeZone, localDay, planSignIn } = require("./daily-sign-in");
 const { selectQuestions } = require("./question-sampling");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
@@ -22,6 +23,45 @@ function requireUser(request) {
 
   return request.auth.uid;
 }
+
+function initialProfile(request, uid) {
+  return {
+    uid,
+    username: String(request.auth.token.name || "Player").trim().slice(0, 50) || "Player",
+    xp: 0,
+    level: 1,
+    streak: 0,
+    isPremium: false,
+    createdAt: FieldValue.serverTimestamp(),
+  };
+}
+
+exports.claimDailySignIn = onCall(async (request) => {
+  const uid = requireUser(request);
+  const ref = db.collection("users").doc(uid);
+
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const profile = snapshot.exists ? snapshot.data() : initialProfile(request, uid);
+    const timeZone = normalizeTimeZone(profile.timeZone) ||
+      normalizeTimeZone(request.data?.timeZone);
+    if (!timeZone) throw new HttpsError("invalid-argument", "A valid time zone is required.");
+
+    const now = new Date();
+    const day = localDay(now, timeZone);
+    const update = planSignIn(profile, now, timeZone);
+    if (!update) return { earnedXP: 0, day, timeZone };
+
+    transaction.set(ref, {
+      ...(snapshot.exists ? {} : profile),
+      xp: update.xp,
+      level: calculateLevel(update.xp, profile.level),
+      timeZone,
+      dailySignIn: update.dailySignIn,
+    }, { merge: true });
+    return { earnedXP: update.earnedXP, day, timeZone };
+  });
+});
 
 function publicQuestion(question) {
   return {
@@ -253,17 +293,7 @@ exports.submitAnswer = onCall(async (request) => {
 
       const profile = profileSnapshot.exists
         ? profileSnapshot.data()
-        : {
-            uid,
-            username: String(
-              request.auth.token.name || "Player"
-            ).trim().slice(0, 50) || "Player",
-            xp: 0,
-            level: 1,
-            streak: 0,
-            isPremium: false,
-            createdAt: FieldValue.serverTimestamp(),
-          };
+        : initialProfile(request, uid);
 
       const earnedXP = calculateXP(
         score,
