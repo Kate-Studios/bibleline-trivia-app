@@ -1,0 +1,52 @@
+.bibleline-medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(3.5rem, 14vw, 4.75rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-image: url("/badges/medallions.png");
+  /* The four medallions are about 400 px across in the 1774 × 887 artwork. */
+  background-size: 443.5% 221.75%;
+  background-position: 3.0% 52%;
+}
+
+.bibleline-medallion[data-art="mastery"],
+.bibleline-medallion[data-art="premium"] {
+  background-position-x: 64.6%;
+}
+
+.bibleline-medallion[data-art="people"],
+.bibleline-medallion[data-art="progression"] {
+  background-position-x: 33.8%;
+}
+
+.bibleline-medallion[data-art="supporter"] {
+  background-position-x: 96.3%;
+}
+
+.bibleline-medallion[data-earned="false"] {
+  filter: saturate(0.45) brightness(0.76);
+}
+
+.bibleline-medallion-face {
+  position: absolute;
+  inset: 11.5%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #e6eef8;
+  background: radial-gradient(ellipse at 50% 20%, #1b293a, #0c1728 80%);
+  box-shadow: inset 0 0 0.45rem #050a14;
+}
+
+[data-art="premium"] .bibleline-medallion-face > svg:first-child {
+  transform: translateY(0.22rem);
+}
+
+.bibleline-medallion-star {
+  position: absolute;
+  top: 10%;
+  color: #f5cd72;
+}

@@ -181,3 +181,5 @@
 - Added a question feedback flag and a grouped admin review queue.
 
 - Added the 41-badge catalog and automatic free progression awards.
+
+- Added metallic badge artwork and earned-only hover effects.

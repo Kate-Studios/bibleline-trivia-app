@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Award, Heart, Star } from "lucide-react";
+import {
+  BookOpen, Calendar, Check, CheckCircle, Clock, Compass, Flame, Flag,
+  Grid2X2, Layers, ListChecks, Mountain, RotateCcw, Shield, Sparkles,
+  Star, Target, Trophy, Type, Users, Zap, ScrollText, Cross, Landmark, Lightbulb,
+} from "lucide-react";
+import "./FirebaseBadgesPage.css";
 import { Link } from "react-router-dom";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
@@ -51,19 +56,80 @@ const getBadges = httpsCallable<{ timeZone: string }, { earned: string[] }>(
 
 type Group = "progression" | "premium" | "supporter";
 
+const badgeIcons = {
+  "Perfect Round": Target,
+  "Full Round": Flag,
+  "Back for More": RotateCcw,
+  "Faithful Practice": Calendar,
+  "Three-Day Streak": Flame,
+  "One Week Strong": Flame,
+  "Thirty Days Strong": Flame,
+  "First Hundred": CheckCircle,
+  "Five Hundred Correct": Trophy,
+  "All Four Modes": Grid2X2,
+  "Multiple Choice Regular": ListChecks,
+  "True or False Regular": Check,
+  "Fill in the Blank Regular": Type,
+  "Against the Clock": Clock,
+  "Timed and Tested": Zap,
+  "People Explorer": Users,
+  "Miracles Explorer": Sparkles,
+  "Salvation Explorer": Cross,
+  "History Explorer": Landmark,
+  "Prophecy Explorer": ScrollText,
+  "Wisdom Explorer": Lightbulb,
+  "Across the Categories": Compass,
+  "Moving Up": Mountain,
+  "Hard Won": Shield,
+  "Steady Hand": Target,
+  "Twenty for Twenty": Trophy,
+  "Back to the Verse": BookOpen,
+  "Second Time Right": RotateCcw,
+  "Study Pays Off": Layers,
+  "Miracles Mastery": Sparkles,
+  "Salvation Mastery": Cross,
+  "History Mastery": Landmark,
+  "Prophecy Mastery": ScrollText,
+  "Wisdom Mastery": Lightbulb,
+  "Master of All Six": Trophy,
+  "Perfect Under Pressure": Clock,
+  "Word for Word": Type,
+  "Comeback Scholar": BookOpen,
+} as const;
+
+const originalArt: Readonly<Record<string, string>> = {
+  "First Steps": "steps",
+  "People Explorer": "people",
+  "People Mastery": "mastery",
+  "BibleLine Supporter": "supporter",
+};
+
 function BadgeCard({ name, description, group, earned }: {
   name: string;
   description: string;
   group: Group;
   earned: boolean;
 }) {
-  const Icon = group === "supporter" ? Heart : group === "premium" ? Star : Award;
-  const ring = group === "supporter" ? "border-orange-300/60 text-orange-200" :
-    group === "premium" ? "border-amber-300/60 text-amber-200" : "border-sky-400/60 text-sky-200";
+  const art = originalArt[name];
+  const Icon = badgeIcons[name as keyof typeof badgeIcons] ?? Star;
+  const hover = earned
+    ? "motion-safe:transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2"
+    : "";
+
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800 p-4">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 bg-slate-900 ${ring} ${earned ? "" : "opacity-60"}`}>
-        <Icon size={21} aria-hidden="true" />
+    <li className={`flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 ${hover}`}>
+      <span
+        className="bibleline-medallion"
+        data-art={art ?? group}
+        data-earned={earned}
+        aria-hidden="true"
+      >
+        {!art && (
+          <span className="bibleline-medallion-face">
+            <Icon size={29} />
+            {group === "premium" && <Star size={12} fill="currentColor" className="bibleline-medallion-star" />}
+          </span>
+        )}
       </span>
       <div className="space-y-1">
         <h3 className="font-semibold">{name}</h3>
