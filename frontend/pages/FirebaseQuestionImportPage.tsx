@@ -1,3 +1,4 @@
+import { FirebaseQuestionFeedbackQueue } from "./FirebaseQuestionFeedbackQueue";
 import React, { useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
@@ -106,6 +107,7 @@ export function FirebaseQuestionImportPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-5">
       <h1 className="text-3xl font-bold text-sky-400">Import questions</h1>
+      <FirebaseQuestionFeedbackQueue />
       <p className="text-slate-300">Upload up to 100 questions from the question review spreadsheet, saved as CSV UTF-8.</p>
       <details className="space-y-3 rounded-lg border border-slate-700 bg-slate-800 p-4">
         <summary className="cursor-pointer font-medium text-sky-300">Question bank coverage</summary>

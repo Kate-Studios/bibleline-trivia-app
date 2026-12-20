@@ -1,3 +1,4 @@
+const { listQuestionFeedback, resolveQuestionFeedback } = require("./question-feedback");
 const { samplingFields } = require("./question-sampling");
 const { createHash } = require("node:crypto");
 const { defineString } = require("firebase-functions/params");
@@ -165,6 +166,8 @@ function questionImport(db) {
       throw new HttpsError("permission-denied", "Question import requires an authorized admin account.");
     }
     const { action, csv, selected, reviewId } = request.data ?? {};
+    if (action === "listFeedback") return listQuestionFeedback(db);
+    if (action === "resolveFeedback") return resolveQuestionFeedback(db, request.data);
     if (action === "coverage") {
       const snapshot = await db.collection("questions")
         .select("gameType", "difficulty", "category", "sampleKey", "sampleScopes").get();

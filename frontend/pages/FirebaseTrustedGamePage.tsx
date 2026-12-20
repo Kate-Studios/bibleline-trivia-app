@@ -1,3 +1,4 @@
+import { QuestionFeedbackFlag } from "../components/game/QuestionFeedbackFlag";
 import { LevelProgressLabel } from "../components/LevelProgressLabel";
 import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -245,7 +246,11 @@ export function FirebaseTrustedGamePage() {
           )}
 
           <div className="space-y-1">
-            <p className="text-sm font-medium text-sky-300">{question.verseReference}</p>
+            <div className="grid grid-cols-[1fr_auto] items-center gap-x-2">
+              <p className="text-sm font-medium text-sky-300">{question.verseReference}</p>
+              <QuestionFeedbackFlag key={`${game.gameId}-${game.questionIndex}`}
+                gameId={game.gameId} questionIndex={game.questionIndex} />
+            </div>
             <p className="text-slate-200">{feedback.explanation}</p>
           </div>
 

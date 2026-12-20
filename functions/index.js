@@ -451,3 +451,6 @@ exports.nextQuestion = onCall(async (request) => {
 });
 
 exports.importQuestions = require("./question-import").questionImport(db);
+
+
+exports.reportQuestion = onCall((request) => require("./question-feedback").submitQuestionFeedback(db, requireUser(request), request.data));
