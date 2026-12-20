@@ -1,3 +1,6 @@
+const {
+  awardProgressionXP, levelProgress, recordPlay, restorePlayProgress,
+} = require("./progression");
 const { normalizeTimeZone, localDay, planSignIn } = require("./daily-sign-in");
 const { selectQuestions } = require("./question-sampling");
 const { initializeApp } = require("firebase-admin/app");
@@ -55,7 +58,7 @@ exports.claimDailySignIn = onCall(async (request) => {
     transaction.set(ref, {
       ...(snapshot.exists ? {} : profile),
       xp: update.xp,
-      level: calculateLevel(update.xp, profile.level),
+      ...levelProgress(update.xp, profile.playProgress?.playDays ?? 0, profile.level),
       timeZone,
       dailySignIn: update.dailySignIn,
     }, { merge: true });
@@ -83,24 +86,6 @@ function deadline(question) {
     : null;
 }
 
-function calculateLevel(xp, currentLevel) {
-  let level = currentLevel || 1;
-
-  // Levels 5 and above require the original achievement
-  // and milestone gates, which will be migrated later.
-  while (level < 4) {
-    const needed = Math.round(
-      100 * Math.pow(1.5, level) / 50
-    ) * 50;
-
-    if (xp < needed) break;
-
-    level++;
-  }
-
-  return level;
-}
-
 function calculateXP(score, total, difficulty) {
   let xp = score;
 
@@ -114,20 +99,6 @@ function calculateXP(score, total, difficulty) {
   }
 
   return xp;
-}
-
-function calculateStreak(profile, today) {
-  if (profile.lastPlayedDay === today) {
-    return profile.streak || 1;
-  }
-
-  const yesterday = new Date(
-    Date.now() - 86400000
-  ).toISOString().slice(0, 10);
-
-  return profile.lastPlayedDay === yesterday
-    ? (profile.streak || 0) + 1
-    : 1;
 }
 
 exports.startGame = onCall(async (request) => {
@@ -212,7 +183,7 @@ exports.startGame = onCall(async (request) => {
 exports.submitAnswer = onCall(async (request) => {
   const uid = requireUser(request);
 
-  const { gameId, questionIndex, answer } = request.data || {};
+  const { gameId, questionIndex, answer, timeZone } = request.data || {};
 
   if (
     typeof gameId !== "string" ||
@@ -312,23 +283,30 @@ exports.submitAnswer = onCall(async (request) => {
         ? profileSnapshot.data()
         : initialProfile(request, uid);
 
-      const earnedXP = calculateXP(
-        score,
-        total,
-        game.difficulty
-      );
-
-      const totalXP = (profile.xp || 0) + earnedXP;
-      const level = calculateLevel(totalXP, profile.level);
-      const today = new Date().toISOString().slice(0, 10);
-      const streak = calculateStreak(profile, today);
+      const previousXP = profile.xp || 0;
+      const earnedXP = awardProgressionXP(previousXP, calculateXP(score, total, game.difficulty));
+      const totalXP = previousXP + earnedXP;
+      const savedTimeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(timeZone) || "UTC";
+      const today = localDay(new Date(), savedTimeZone);
+      let playProgress = profile.playProgress;
+      if (!playProgress) {
+        const history = await transaction.get(
+          profileRef.collection("games").select("completedAt", "totalQuestions")
+        );
+        playProgress = restorePlayProgress(history.docs.map((doc) => doc.data()), today,
+          (timestamp) => localDay(timestamp, savedTimeZone));
+      }
+      playProgress = recordPlay(playProgress, today, total);
+      const progression = levelProgress(totalXP, playProgress.playDays, profile.level);
 
       transaction.set(profileRef, {
         ...profile,
         xp: totalXP,
-        level,
-        streak,
+        ...progression,
+        timeZone: savedTimeZone,
+        streak: playProgress.streak,
         lastPlayedDay: today,
+        playProgress,
       });
 
       transaction.create(
@@ -349,8 +327,8 @@ exports.submitAnswer = onCall(async (request) => {
 
       feedback.earnedXP = earnedXP;
       feedback.totalXP = totalXP;
-      feedback.level = level;
-      feedback.streak = streak;
+      Object.assign(feedback, progression);
+      feedback.streak = playProgress.streak;
     }
 
     transaction.update(gameRef, {

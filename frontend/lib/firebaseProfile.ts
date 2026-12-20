@@ -13,6 +13,8 @@ export interface UserProfile {
   username: string;
   xp: number;
   level: number;
+  nextLevelXP?: number | null;
+  playDays?: number;
   streak: number;
   isPremium: boolean;
 }

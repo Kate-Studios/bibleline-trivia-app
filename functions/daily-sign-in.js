@@ -1,5 +1,5 @@
 const bonuses = { 3: 5, 7: 15, 30: 30 };
-const maxXP = 15000;
+const { awardProgressionXP } = require("./progression");
 
 function normalizeTimeZone(value) {
   if (typeof value !== "string" || value.length > 100) return null;
@@ -36,7 +36,7 @@ function planSignIn(profile, now, timeZone) {
     reward += bonuses[streak];
   }
   const xp = profile.xp || 0;
-  const earnedXP = Math.min(reward, Math.max(0, maxXP - xp));
+  const earnedXP = awardProgressionXP(xp, reward);
   return {
     earnedXP,
     xp: xp + earnedXP,

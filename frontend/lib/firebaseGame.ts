@@ -42,6 +42,8 @@ export interface AnswerFeedback {
   totalXP?: number;
   level?: number;
   streak?: number;
+  nextLevelXP?: number | null;
+  playDays?: number;
 }
 
 export async function startServerGame(
@@ -66,6 +68,7 @@ export async function submitServerAnswer(
       gameId: string;
       questionIndex: number;
       answer: string;
+      timeZone: string;
     },
     AnswerFeedback
   >(functions, "submitAnswer");
@@ -74,6 +77,7 @@ export async function submitServerAnswer(
     gameId,
     questionIndex,
     answer,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   });
 
   return result.data;

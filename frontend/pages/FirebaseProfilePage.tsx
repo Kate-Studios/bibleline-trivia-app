@@ -1,3 +1,4 @@
+import { LevelProgressLabel } from "../components/LevelProgressLabel";
 import React, { useEffect, useState } from "react";
 import { useFirebaseAuth } from "../contexts/FirebaseAuthContext";
 import {
@@ -89,6 +90,8 @@ export function FirebaseProfilePage() {
             <p className="text-2xl font-bold">
               {profile.level}
             </p>
+            <LevelProgressLabel level={profile.level} xp={profile.xp}
+              nextLevelXP={profile.nextLevelXP} playDays={profile.playDays} />
           </CardContent>
         </Card>
 

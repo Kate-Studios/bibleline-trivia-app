@@ -1,3 +1,4 @@
+import { LevelProgressLabel } from "../components/LevelProgressLabel";
 import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,10 @@ export function FirebaseTrustedGamePage() {
 
         <p>Total XP: {feedback.totalXP}</p>
         <p>Level: {feedback.level}</p>
+        {feedback.level !== undefined && feedback.totalXP !== undefined && (
+          <LevelProgressLabel level={feedback.level} xp={feedback.totalXP}
+            nextLevelXP={feedback.nextLevelXP} playDays={feedback.playDays} />
+        )}
         <p>Streak: {feedback.streak} days</p>
 
         <p className="text-green-400">
