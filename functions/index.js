@@ -294,6 +294,7 @@ exports.submitAnswer = onCall(async (request) => {
       ? [...previousReview, {
           questionId: question.id,
           question: question.question,
+          options: question.gameType === "fill_blank" ? [] : question.options ?? [],
           submittedAnswer: answer.trim(),
           correctAnswer: question.correctAnswer,
           correct,
@@ -360,6 +361,49 @@ exports.submitAnswer = onCall(async (request) => {
     });
 
     return feedback;
+  });
+});
+
+exports.submitStudyAnswer = onCall(async (request) => {
+  const uid = requireUser(request);
+  const { gameId, questionIndex, answer } = request.data || {};
+  if (
+    typeof gameId !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(gameId) ||
+    !Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= 20 ||
+    typeof answer !== "string" || !answer.trim() || answer.length > 300
+  ) {
+    throw new HttpsError("invalid-argument", "Invalid study answer.");
+  }
+
+  const profileRef = db.collection("users").doc(uid);
+  const gameRef = profileRef.collection("games").doc(gameId);
+
+  return db.runTransaction(async (transaction) => {
+    const game = (await transaction.get(gameRef)).data();
+    const question = game?.review?.[questionIndex];
+    if (
+      !question || question.correct !== false ||
+      typeof question.questionId !== "string" ||
+      !question.questionId || question.questionId.includes("/")
+    ) {
+      throw new HttpsError("not-found", "Missed question unavailable.");
+    }
+
+    const correct = answer.trim().toLowerCase() === question.correctAnswer.trim().toLowerCase();
+    if (!correct) return { correct: false, newlyMastered: false };
+
+    // The question ID is shared across rounds, so repeats count only once.
+    const progressRef = profileRef.collection("studiedQuestions").doc(question.questionId);
+    if ((await transaction.get(progressRef)).exists) {
+      return { correct: true, newlyMastered: false };
+    }
+
+    transaction.create(progressRef, {
+      questionId: question.questionId,
+      masteredAt: FieldValue.serverTimestamp(),
+    });
+    transaction.update(profileRef, { studyCorrectCount: FieldValue.increment(1) });
+    return { correct: true, newlyMastered: true };
   });
 });
 

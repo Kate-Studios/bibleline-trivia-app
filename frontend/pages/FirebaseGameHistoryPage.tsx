@@ -11,11 +11,13 @@ import type { Timestamp } from "firebase/firestore";
 
 import { useFirebaseAuth } from "../contexts/FirebaseAuthContext";
 import { db } from "../lib/firebase";
+import { StudyMissedQuestions } from "./StudyMissedQuestions";
 
-interface ReviewedAnswer {
+export interface ReviewedAnswer {
   questionId: string;
   question: string;
   submittedAnswer: string;
+  options?: string[];
   correctAnswer: string;
   correct: boolean;
   timedOut: boolean;
@@ -35,6 +37,7 @@ interface CompletedGame {
 export function FirebaseGameHistoryPage() {
   const { user } = useFirebaseAuth();
   const uid = user?.uid;
+  const [study, setStudy] = useState<{ uid: string; game: CompletedGame } | null>(null);
   const [history, setHistory] = useState<{
     uid: string;
     games: CompletedGame[];
@@ -81,6 +84,13 @@ export function FirebaseGameHistoryPage() {
     return <p role="status">Loading game history…</p>;
   }
 
+  if (study?.uid === uid && study.game.review) {
+    return (
+      <StudyMissedQuestions gameId={study.game.id} review={study.game.review}
+        onClose={() => setStudy(null)} />
+    );
+  }
+
   return (
     <section className="mx-auto max-w-2xl space-y-6 py-8">
       <h1 className="text-3xl font-bold text-sky-400">Game History</h1>
@@ -100,29 +110,37 @@ export function FirebaseGameHistoryPage() {
                 {game.completedAt?.toDate().toLocaleString() || "Date unavailable"}
               </p>
               {game.review?.length === game.totalQuestions ? (
-                <details className="mt-3">
-                  <summary className="cursor-pointer font-medium text-sky-300">
-                    Review round
-                  </summary>
-                  <ol className="mt-3 space-y-3">
-                    {game.review.map((answer, index) => (
-                      <li key={index} className="space-y-2 rounded-lg bg-slate-900/70 p-4">
-                        <p className="font-semibold break-words">{index + 1}. {answer.question}</p>
-                        <p className={answer.correct ? "text-emerald-300" : "text-amber-300"}>
-                          {answer.timedOut ? "Time ran out" : answer.correct ? "Correct" : "Incorrect"}
-                        </p>
-                        {!answer.correct && (
-                          <p className="break-words">
-                            Your answer: {answer.submittedAnswer || "No answer submitted"}
+                <>
+                  {game.review.some((answer) => !answer.correct) && (
+                    <button type="button" className="mt-3 rounded-md bg-sky-600 px-3 py-2 font-medium text-white hover:bg-sky-500"
+                      onClick={() => setStudy({ uid, game })}>
+                      Study Missed Questions
+                    </button>
+                  )}
+                  <details className="mt-3">
+                    <summary className="cursor-pointer font-medium text-sky-300">
+                      Review round
+                    </summary>
+                    <ol className="mt-3 space-y-3">
+                      {game.review.map((answer, index) => (
+                        <li key={index} className="space-y-2 rounded-lg bg-slate-900/70 p-4">
+                          <p className="font-semibold break-words">{index + 1}. {answer.question}</p>
+                          <p className={answer.correct ? "text-emerald-300" : "text-amber-300"}>
+                            {answer.timedOut ? "Time ran out" : answer.correct ? "Correct" : "Incorrect"}
                           </p>
-                        )}
-                        <p className="break-words">Correct answer: {answer.correctAnswer}</p>
-                        {answer.verseReference && <p className="text-sky-300">{answer.verseReference}</p>}
-                        {answer.explanation && <p className="text-slate-300">{answer.explanation}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                </details>
+                          {!answer.correct && (
+                            <p className="break-words">
+                              Your answer: {answer.submittedAnswer || "No answer submitted"}
+                            </p>
+                          )}
+                          <p className="break-words">Correct answer: {answer.correctAnswer}</p>
+                          {answer.verseReference && <p className="text-sky-300">{answer.verseReference}</p>}
+                          {answer.explanation && <p className="text-slate-300">{answer.explanation}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </>
               ) : (
                 <p className="mt-2 text-sm text-slate-400">Question details are unavailable for this round.</p>
               )}

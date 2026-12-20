@@ -171,3 +171,5 @@
 - Simplified correct-answer feedback and kept the answer comparison for missed questions.
 
 - Added a homepage link to Game History and question review for newly completed scored rounds.
+
+- Added missed-question study sessions with distinct progress tracking and saved answer choices.
