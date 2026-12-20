@@ -167,3 +167,5 @@
 - Added a graduated XP bonus for strong scored rounds.
 
 - Kept the question and submitted answer visible in scored game feedback.
+
+- Simplified correct-answer feedback and kept the answer comparison for missed questions.

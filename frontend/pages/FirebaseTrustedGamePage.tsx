@@ -226,16 +226,18 @@ export function FirebaseTrustedGamePage() {
             {feedback.correct ? "Correct!" : feedback.submittedAnswer ? "Incorrect" : "Time ran out"}
           </p>
 
-          <dl className="space-y-2 rounded-lg bg-slate-900/60 p-4">
-            <div className="min-w-0">
-              <dt className="text-sm text-slate-300">Your answer</dt>
-              <dd className="break-words text-slate-100">{feedback.submittedAnswer || "No answer submitted"}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="text-sm text-slate-300">Correct answer</dt>
-              <dd className="break-words font-semibold text-emerald-300">{feedback.correctAnswer}</dd>
-            </div>
-          </dl>
+          {!feedback.correct && (
+            <dl className="space-y-2 rounded-lg bg-slate-900/60 p-4">
+              <div className="min-w-0">
+                <dt className="text-sm text-slate-300">Your answer</dt>
+                <dd className="break-words text-slate-100">{feedback.submittedAnswer || "No answer submitted"}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-sm text-slate-300">Correct answer</dt>
+                <dd className="break-words font-semibold text-emerald-300">{feedback.correctAnswer}</dd>
+              </div>
+            </dl>
+          )}
 
           <div className="space-y-1">
             <p className="text-sm font-medium text-sky-300">{question.verseReference}</p>
