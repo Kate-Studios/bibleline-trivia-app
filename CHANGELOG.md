@@ -187,3 +187,5 @@
 - Added server-verified membership status to the Plans page.
 
 - Enabled the BibleLine Supporter badge for active Supporter members.
+
+- Enabled Premium badges based on verified gameplay and Hard Study retries.

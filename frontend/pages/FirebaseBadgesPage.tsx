@@ -43,14 +43,21 @@ const progression = [
 ];
 
 const premium = [
-  ...topics.map((topic) => [`${topic} Mastery`, `Answer 50 distinct Hard questions correctly in ${topic}.`]),
-  ["Master of All Six", "Earn all six Premium Mastery badges."],
-  ["Perfect Under Pressure", "Score 20 out of 20 in Hard Timed Challenge."],
-  ["Word for Word", "Score 20 out of 20 in Hard Fill in the Blank."],
-  ["Comeback Scholar", "Correctly retry 50 distinct Hard questions you previously missed."],
+  ...topics.map((topic) => [topic.toLowerCase() + "_mastery", `${topic} Mastery`, `Answer 50 distinct Hard questions correctly in ${topic}.`]),
+  ["master_all_six", "Master of All Six", "Earn all six Premium Mastery badges."],
+  ["perfect_under_pressure", "Perfect Under Pressure", "Score 20 out of 20 in Hard Timed Challenge."],
+  ["word_for_word", "Word for Word", "Score 20 out of 20 in Hard Fill in the Blank."],
+  ["comeback_scholar", "Comeback Scholar", "Correctly retry 50 distinct Hard questions you previously missed."],
 ];
 
-const getBadges = httpsCallable<{ timeZone: string }, { earned: string[]; supporterActive?: boolean }>(
+type BadgeResult = {
+  earned: string[];
+  supporterActive?: boolean;
+  premiumActive?: boolean;
+  premiumEarned?: string[];
+};
+
+const getBadges = httpsCallable<{ timeZone: string }, BadgeResult>(
   functions, "getPlayerBadges"
 );
 
@@ -104,11 +111,12 @@ const originalArt: Readonly<Record<string, string>> = {
   "BibleLine Supporter": "supporter",
 };
 
-function BadgeCard({ name, description, group, earned }: {
+function BadgeCard({ name, description, group, earned, requiresPremium }: {
   name: string;
   description: string;
   group: Group;
   earned: boolean;
+  requiresPremium?: boolean;
 }) {
   const art = originalArt[name];
   const Icon = badgeIcons[name as keyof typeof badgeIcons] ?? Star;
@@ -135,7 +143,7 @@ function BadgeCard({ name, description, group, earned }: {
         <h3 className="font-semibold">{name}</h3>
         <p className="text-sm text-slate-300">{description}</p>
         <p className={`text-sm ${earned ? "text-emerald-300" : "text-slate-400"}`}>
-          {earned ? (group === "supporter" ? "Active" : "Earned") : group === "premium" ? "Coming soon" : "Locked"}
+          {earned ? (group === "supporter" ? "Active" : "Earned") : requiresPremium ? "Premium required" : "Locked"}
         </p>
       </div>
     </li>
@@ -145,13 +153,13 @@ function BadgeCard({ name, description, group, earned }: {
 export function FirebaseBadgesPage() {
   const { user } = useFirebaseAuth();
   const uid = user?.uid;
-  const [state, setState] = useState<{ uid: string; earned: string[]; supporterActive?: boolean; error?: string } | null>(null);
+  const [state, setState] = useState<BadgeResult & { uid: string; error?: string } | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     let active = true;
     getBadges({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" })
-      .then(({ data }) => { if (active) setState({ uid, earned: data.earned, supporterActive: data.supporterActive }); })
+      .then(({ data }) => { if (active) setState({ ...data, uid }); })
       .catch(() => {
         if (active) setState({ uid, earned: [], error: "Could not load your badges. Refresh to try again." });
       });
@@ -162,6 +170,7 @@ export function FirebaseBadgesPage() {
   if (state.error) return <p role="alert" className="text-amber-200">{state.error}</p>;
 
   const earned = new Set(state.earned);
+  const premiumEarned = new Set(state.premiumEarned);
   return (
     <section className="mx-auto max-w-4xl space-y-8 py-8">
       <h1 className="text-3xl font-bold text-sky-400">Badges</h1>
@@ -179,8 +188,15 @@ export function FirebaseBadgesPage() {
       <div className="space-y-3">
         <h2 className="text-xl font-semibold">Premium · {premium.length} badges</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {premium.map(([name, description]) => (
-            <BadgeCard key={name} name={name} description={description} group="premium" earned={false} />
+          {premium.map(([id, name, description]) => (
+            <BadgeCard
+              key={id}
+              name={name}
+              description={description}
+              group="premium"
+              earned={state.premiumActive === true && premiumEarned.has(id)}
+              requiresPremium={!state.premiumActive}
+            />
           ))}
         </ul>
       </div>

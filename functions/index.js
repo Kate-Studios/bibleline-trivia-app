@@ -1,3 +1,4 @@
+const { earnedPremiumBadges } = require("./premium-badges");
 const { recordBadgeRound, earnedFreeBadges, restoreBadgeStats } = require("./badges");
 const {
   awardProgressionXP, levelProgress, recordPlay, restorePlayProgress,
@@ -126,11 +127,13 @@ async function loadBadgeStats(transaction, profileRef, timeZone) {
 
 exports.getPlayerBadges = onCall(async (request) => {
   const uid = requireUser(request);
-  const supporterActive = (await getMembershipPlan(uid)) === "supporter";
+  const plan = await getMembershipPlan(uid);
+  const supporterActive = plan === "supporter";
+  const premiumActive = plan === "premium";
   const ref = db.collection("users").doc(uid);
-  return db.runTransaction(async (transaction) => {
+  const freeBadges = db.runTransaction(async (transaction) => {
     const profile = (await transaction.get(ref)).data();
-    if (!profile) return { earned: [], supporterActive };
+    if (!profile) return { earned: [] };
 
     const timeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(request.data?.timeZone) || "UTC";
     const stats = profile.badgeStats ?? await loadBadgeStats(transaction, ref, timeZone);
@@ -138,8 +141,19 @@ exports.getPlayerBadges = onCall(async (request) => {
     if (!profile.badgeStats || earned.length !== profile.earnedBadges?.length) {
       transaction.update(ref, { badgeStats: stats, earnedBadges: earned });
     }
-    return { earned, supporterActive };
+    return { earned };
   });
+
+  if (!premiumActive) return { ...await freeBadges, supporterActive, premiumActive, premiumEarned: [] };
+
+  const [progression, history, hardStudy] = await Promise.all([
+    freeBadges,
+    ref.collection("games").where("difficulty", "in", ["hard", "all"])
+      .select("difficulty", "gameType", "category", "score", "totalQuestions", "review").get(),
+    ref.collection("studiedQuestions").where("masteredOnHard", "==", true).limit(50).count().get(),
+  ]);
+  const premiumEarned = earnedPremiumBadges(history.docs.map((doc) => doc.data()), hardStudy.data().count);
+  return { ...progression, supporterActive, premiumActive, premiumEarned };
 });
 
 exports.startGame = onCall(async (request) => {
@@ -319,6 +333,7 @@ exports.submitAnswer = onCall(async (request) => {
           question: question.question,
           gameType: question.gameType,
           category: question.category,
+          difficulty: question.difficulty ?? null,
           options: question.gameType === "fill_blank" ? [] : question.options ?? [],
           submittedAnswer: answer.trim(),
           correctAnswer: question.correctAnswer,
@@ -440,13 +455,19 @@ exports.submitStudyAnswer = onCall(async (request) => {
 
     // The question ID is shared across rounds, so repeats count only once.
     const progressRef = profileRef.collection("studiedQuestions").doc(question.questionId);
-    if ((await transaction.get(progressRef)).exists) {
+    const hard = (question.difficulty ?? game.difficulty) === "hard";
+    const progress = await transaction.get(progressRef);
+    if (progress.exists) {
+      if (hard && progress.data().masteredOnHard !== true) {
+        transaction.update(progressRef, { masteredOnHard: true });
+      }
       return { correct: true, newlyMastered: false };
     }
 
     transaction.create(progressRef, {
       questionId: question.questionId,
       masteredAt: FieldValue.serverTimestamp(),
+      masteredOnHard: hard,
     });
     transaction.update(profileRef, { studyCorrectCount: FieldValue.increment(1) });
     return { correct: true, newlyMastered: true };
