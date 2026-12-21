@@ -209,3 +209,5 @@
 - Extended the midnight theme to messages, Community forms, notifications, and dialogs.
 
 - Added private Premium Study Lists for questions saved from Game History.
+
+- Added Premium practice sessions for personal Study Lists.

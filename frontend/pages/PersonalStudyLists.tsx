@@ -1,3 +1,4 @@
+import { PracticeStudyList } from "./PracticeStudyList";
 import { useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { Link } from "react-router-dom";
@@ -25,6 +26,7 @@ export function PersonalStudyLists({ selection, onClose }: {
   const [listId, setListId] = useState("");
   const [name, setName] = useState("");
   const [opened, setOpened] = useState<{ id: string; items: SavedQuestion[] } | null>(null);
+  const [practice, setPractice] = useState<ListSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -73,6 +75,7 @@ export function PersonalStudyLists({ selection, onClose }: {
           aria-expanded={showLists} disabled={busy}
           onClick={() => {
             setShowLists(!showLists);
+            if (showLists) setPractice(null);
             if (!showLists) void run(load);
           }}>
           {showLists ? "Hide Study Lists" : "View Study Lists"}
@@ -82,8 +85,9 @@ export function PersonalStudyLists({ selection, onClose }: {
         {showLists && <section className="bibleline-glass space-y-3 rounded-xl p-4">
           <h2 className="text-lg font-semibold text-slate-50">Personal Study Lists</h2>
           {busy && <p role="status" className="text-sm text-slate-300">Loading…</p>}
-          {catalog?.lists.length === 0 && <p className="text-slate-300">You have no saved lists yet.</p>}
-          {catalog?.lists.map((list) => (
+          {practice && <PracticeStudyList key={practice.id} list={practice} onClose={() => setPractice(null)} />}
+          {!practice && catalog?.lists.length === 0 && <p className="text-slate-300">You have no saved lists yet.</p>}
+          {!practice && catalog?.lists.map((list) => (
             <div key={list.id} className="space-y-2">
               <Button type="button" variant="outline" className="bibleline-control h-auto min-h-9 max-w-full whitespace-normal break-all text-left text-sky-200"
                 disabled={busy} aria-expanded={opened?.id === list.id}
@@ -96,6 +100,12 @@ export function PersonalStudyLists({ selection, onClose }: {
                 }}>
                 {list.name} · {list.count}
               </Button>
+              {catalog.premium && list.count > 0 && (
+                <Button type="button" className="ml-2 bg-sky-600 text-white hover:bg-sky-500"
+                  disabled={busy} onClick={() => setPractice(list)}>
+                  Practice this list
+                </Button>
+              )}
               {opened?.id === list.id && <ol className="space-y-2">
                 {opened.items.map((item) => (
                   <li key={item.questionId} className="space-y-1 rounded-lg bg-slate-900/70 p-3">

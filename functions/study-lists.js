@@ -37,6 +37,30 @@ async function studyLists(db, getMembershipPlan, uid, input) {
     return { items: snapshot.data().items };
   }
 
+  if (data.action === "startPractice" || data.action === "checkPractice") {
+    if (!premium) throw new HttpsError("permission-denied", "Practicing a Study List requires active Premium.");
+    const snapshot = await lists.doc(requireId(data.listId)).get();
+    const items = snapshot.data()?.items;
+    if (!items?.length) throw new HttpsError("not-found", "No questions are available in this Study List.");
+
+    if (data.action === "startPractice") {
+      return { questions: items.map(({ question, options }) => ({ question, options: options ?? [] })) };
+    }
+
+    const index = data.questionIndex;
+    const submitted = typeof data.answer === "string" ? data.answer.trim() : "";
+    if (!Number.isInteger(index) || index < 0 || index >= items.length || !submitted || submitted.length > 2000) {
+      throw new HttpsError("invalid-argument", "Enter a valid practice answer.");
+    }
+    const item = items[index];
+    return {
+      correct: submitted.toLowerCase() === item.correctAnswer.trim().toLowerCase(),
+      correctAnswer: item.correctAnswer,
+      verseReference: item.verseReference,
+      explanation: item.explanation,
+    };
+  }
+
   if (data.action !== "save") throw new HttpsError("invalid-argument", "Unknown Study List action.");
   if (!premium) throw new HttpsError("permission-denied", "Saving questions requires active Premium.");
 
