@@ -36,7 +36,7 @@ export function FirebaseHeader() {
             <>
               <Link to="/game">Play</Link>
               <Link to="/badges">Badges</Link>
-              <Link to="/chat">Chat</Link>
+              <Link to="/community">Community</Link>
               <Link to="/friends" className="flex items-center gap-1">
                 <Users className="h-4 w-4" />
                 Friends

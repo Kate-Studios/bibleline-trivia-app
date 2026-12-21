@@ -102,15 +102,15 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <MessageSquare className="h-5 w-5 text-sky-400" />
-              <span>Chat System</span>
+              <span>Study Missed Questions</span>
             </CardTitle>
             <CardDescription className="text-slate-400">
-              Connect with fellow believers
+              Review what you missed
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-slate-300">
-              Send direct messages to other users. Premium members can create and join group chats with up to 5 participants.
+              Revisit missed questions from Game History and practice them again.
             </p>
           </CardContent>
         </Card>
@@ -161,7 +161,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardHeader>
           <CardContent>
             <p className="text-sm text-slate-300">
-              Get access to premium badges, group chats, and exclusive features designed for dedicated learners.
+              Earn 10 additional achievement badges with BibleLine Premium.
             </p>
           </CardContent>
         </Card>

@@ -1,3 +1,4 @@
+import { FirebaseCommunityPage } from "./pages/FirebaseCommunityPage";
 import { FirebaseBadgesPage } from "./pages/FirebaseBadgesPage";
 import React from "react";
 import {
@@ -161,6 +162,8 @@ function AppRoutes() {
               </ProtectedRoute>
             }
           />
+
+          <Route path="/community" element={<ProtectedRoute><FirebaseCommunityPage /></ProtectedRoute>} />
 
           {["chat", "friends"].map((path) => (
             <Route

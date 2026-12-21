@@ -189,3 +189,5 @@
 - Enabled the BibleLine Supporter badge for active Supporter members.
 
 - Enabled Premium badges based on verified gameplay and Hard Study retries.
+
+- Added an invite-only Community beta with reporting, blocking, and moderation.

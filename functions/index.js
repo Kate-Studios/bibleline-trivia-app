@@ -1,3 +1,4 @@
+const { handleCommunity } = require("./community");
 const { earnedPremiumBadges } = require("./premium-badges");
 const { recordBadgeRound, earnedFreeBadges, restoreBadgeStats } = require("./badges");
 const {
@@ -29,6 +30,8 @@ function requireUser(request) {
 
   return request.auth.uid;
 }
+
+exports.community = onCall((request) => handleCommunity(db, requireUser(request), request.data));
 
 async function getMembershipPlan(uid) {
   const account = await getAuth().getUser(uid);
