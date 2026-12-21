@@ -1,5 +1,7 @@
 import { LevelProgressLabel } from "../components/LevelProgressLabel";
 import React, { useEffect, useState } from "react";
+import { updateProfile } from "firebase/auth";
+import { Button } from "@/components/ui/button";
 import { useFirebaseAuth } from "../contexts/FirebaseAuthContext";
 import {
   ensureUserProfile,
@@ -28,12 +30,15 @@ function getRingProgress(profile: UserProfile) {
 }
 
 export function FirebaseProfilePage() {
-  const { user } = useFirebaseAuth();
+  const { user, refreshUser } = useFirebaseAuth();
 
   const [profile, setProfile] =
     useState<UserProfile | null>(null);
 
   const [error, setError] = useState("");
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [nameError, setNameError] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -58,6 +63,34 @@ export function FirebaseProfilePage() {
     };
   }, [user]);
 
+  useEffect(() => {
+    setNameDraft(null);
+    setNameError("");
+  }, [user?.uid]);
+
+  async function saveUsername(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || savingName || nameDraft === null) return;
+
+    const name = nameDraft.trim();
+    if (!name || name.length > 50) {
+      setNameError("Enter a username between 1 and 50 characters.");
+      return;
+    }
+
+    setSavingName(true);
+    setNameError("");
+    try {
+      await updateProfile(user, { displayName: name });
+      refreshUser();
+      setNameDraft(null);
+    } catch {
+      setNameError("Could not save your username. Please try again.");
+    } finally {
+      setSavingName(false);
+    }
+  }
+
   if (error) {
     return <p className="text-red-400">{error}</p>;
   }
@@ -66,6 +99,8 @@ export function FirebaseProfilePage() {
     return <p>Loading profile...</p>;
   }
 
+  const username = user?.displayName?.trim() || profile.username?.trim() || "Player";
+
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="text-center space-y-3">
@@ -73,13 +108,34 @@ export function FirebaseProfilePage() {
           <User className="size-10 text-sky-400" />
         </div>
 
-        <h1 className="text-3xl font-bold text-slate-50">
-          Profile
-        </h1>
+        <h1 className="break-words text-3xl font-bold text-slate-50">{username}</h1>
 
-        <p className="break-words text-slate-300">
-          {user?.displayName?.trim() || profile.username?.trim() || "Player"}
-        </p>
+        {nameDraft === null ? (
+          <Button type="button" variant="ghost" className="text-sky-300" onClick={() => {
+            setNameError("");
+            setNameDraft(user?.displayName?.trim() || (profile.username === "Player" ? "" : profile.username));
+          }}>
+            Edit username
+          </Button>
+        ) : (
+          <form className="mx-auto max-w-xs space-y-3" onSubmit={saveUsername}>
+            <label htmlFor="profile-username" className="block text-sm text-slate-300">Username</label>
+            <input id="profile-username" autoFocus required maxLength={50} value={nameDraft} disabled={savingName}
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? "profile-username-error" : undefined}
+              onChange={(event) => setNameDraft(event.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-50" />
+            {nameError && <p id="profile-username-error" role="alert" className="text-sm text-amber-200">{nameError}</p>}
+            <div className="flex justify-center gap-2">
+              <Button type="submit" disabled={savingName} className="bg-sky-600 text-white">
+                {savingName ? "Saving…" : "Save"}
+              </Button>
+              <Button type="button" variant="ghost" disabled={savingName} onClick={() => setNameDraft(null)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
 
       <Card className="bibleline-feature-card text-slate-50">

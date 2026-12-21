@@ -203,3 +203,5 @@
 - Refined the game settings, profile progression, and badge styling.
 
 - Showed the player screen name in the Profile header.
+
+- Made the signup username the Profile heading and added inline editing.
