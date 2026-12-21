@@ -195,3 +195,5 @@
 - Made Community discussions easier to open and reply to.
 
 - Added a blocked members list and an unblock control in Community.
+
+- Added Community friend requests, mutual chat consent, and Premium private messages.

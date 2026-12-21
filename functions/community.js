@@ -1,3 +1,4 @@
+const { connectionKey } = require("./community-social");
 const { HttpsError } = require("firebase-functions/v2/https");
 
 function cleanText(value, max) {
@@ -113,6 +114,13 @@ async function handleCommunity(db, uid, input) {
       const post = (await tx.get(ref)).data();
       if (!post || post.hidden || post.author === uid) throw new HttpsError("not-found", "Post unavailable.");
       if (data.action === "block") {
+        const connectionRef = db.collection("communityConnections").doc(connectionKey([uid, post.author]));
+        const connection = (await tx.get(connectionRef)).data();
+        if (connection && connection.status !== "closed") {
+          tx.update(connectionRef, {
+            status: "closed", consent: [], closedAt: Date.now(), generation: connection.generation + 1,
+          });
+        }
         tx.set(blocks.doc(post.author), {});
         return {};
       }
@@ -149,11 +157,14 @@ async function handleCommunity(db, uid, input) {
       const reportRef = reports.doc(id(data.postId));
       const report = (await tx.get(reportRef)).data();
       if (!report?.open) throw new HttpsError("not-found", "Report unavailable.");
-      if (data.decision === "hide") tx.update(posts.doc(report.postId), { hidden: true });
+      const isMessage = report.kind === "message";
+      if (isMessage && data.decision === "lock") throw new HttpsError("invalid-argument", "Private messages do not belong to a public thread.");
+      const content = isMessage ? db.doc(report.messagePath) : posts.doc(report.postId);
+      if (data.decision === "hide") tx.update(content, { hidden: true });
       if (data.decision === "lock") tx.update(posts.doc(report.threadId || report.postId), { locked: true });
       if (data.decision === "suspend") {
         tx.update(members.doc(report.author), { suspended: true });
-        tx.update(posts.doc(report.postId), { hidden: true });
+        tx.update(content, { hidden: true });
       }
       tx.update(reportRef, { open: false, decision: data.decision, reviewedBy: uid, reviewedAt: Date.now() });
       return {};

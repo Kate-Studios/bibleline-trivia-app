@@ -1,3 +1,4 @@
+const { communitySocial } = require("./community-social");
 const { handleCommunity } = require("./community");
 const { earnedPremiumBadges } = require("./premium-badges");
 const { recordBadgeRound, earnedFreeBadges, restoreBadgeStats } = require("./badges");
@@ -30,6 +31,8 @@ function requireUser(request) {
 
   return request.auth.uid;
 }
+
+exports.communitySocial = onCall((request) => communitySocial(db, getMembershipPlan, requireUser(request), request.data));
 
 exports.community = onCall((request) => handleCommunity(db, requireUser(request), request.data));
 

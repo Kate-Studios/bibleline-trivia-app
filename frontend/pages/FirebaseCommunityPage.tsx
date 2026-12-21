@@ -3,10 +3,13 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 
 type Post = { id: string; name: string; title: string; body: string; mine: boolean };
-type Report = { postId: string; name: string; title: string; body: string; reasons: string[]; count: number };
+type Report = { kind?: "message"; postId: string; name: string; title: string; body: string; reasons: string[]; count: number };
 type BlockedMember = { id: string; name: string };
 type Cursor = { id: string; createdAt: number };
 type Feed = { rows: Post[]; cursor: Cursor | null; moderator: boolean; locked: boolean };
+const requestFriend = httpsCallable<{ action: "request"; postId: string }, {
+  status: "pending" | "accepted"; incoming: boolean;
+}>(functions, "communitySocial");
 const call = httpsCallable<Record<string, unknown>, unknown>(functions, "community");
 const button = "rounded-lg bg-slate-700 px-3 py-2 hover:bg-slate-600 disabled:opacity-50";
 const field = "w-full rounded-lg border border-slate-700 bg-slate-900 p-3";
@@ -140,6 +143,11 @@ export function FirebaseCommunityPage() {
             </button>
           )}
           {!post.mine && <div className="flex flex-wrap gap-2">
+            <button className={button} disabled={busy} onClick={() => void run(async () => {
+              const { data } = await requestFriend({ action: "request", postId: post.id });
+              setNotice(data.status === "accepted" ? "You’re already friends." :
+                data.incoming ? "This member has already sent you a request. Open Friends to respond." : "Friend request sent.");
+            })}>Add friend</button>
             <button className={button} disabled={busy} onClick={() => setReportId(post.id)}>Report</button>
             <button className={button} disabled={busy} onClick={() => void run(async () => {
               if (!window.confirm("Block this member and hide their posts?")) return;
@@ -173,7 +181,7 @@ export function FirebaseCommunityPage() {
               {report.title && <h3>{report.title}</h3>}
               <p className="whitespace-pre-wrap break-words">{report.body}</p>
               <div className="flex flex-wrap gap-2">
-                {(["dismiss", "hide", "lock", "suspend"] as const).map((decision) =>
+                {(["dismiss", "hide", "lock", "suspend"] as const).filter((decision) => report.kind !== "message" || decision !== "lock").map((decision) =>
                   <button key={decision} className={button} disabled={busy} onClick={() => void run(async () => {
                     await call({ action: "moderate", postId: report.postId, decision });
                     await fetchQueue();

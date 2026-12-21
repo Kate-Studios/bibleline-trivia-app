@@ -1,3 +1,4 @@
+import { FirebaseFriendsPage } from "./pages/FirebaseFriendsPage";
 import { FirebaseCommunityPage } from "./pages/FirebaseCommunityPage";
 import { FirebaseBadgesPage } from "./pages/FirebaseBadgesPage";
 import React from "react";
@@ -165,17 +166,8 @@ function AppRoutes() {
 
           <Route path="/community" element={<ProtectedRoute><FirebaseCommunityPage /></ProtectedRoute>} />
 
-          {["chat", "friends"].map((path) => (
-            <Route
-              key={path}
-              path={`/${path}`}
-              element={
-                <ProtectedRoute>
-                  <MigrationPending />
-                </ProtectedRoute>
-              }
-            />
-          ))}
+          <Route path="/friends" element={<ProtectedRoute><FirebaseFriendsPage /></ProtectedRoute>} />
+          <Route path="/chat" element={<Navigate to="/friends" replace />} />
 
           <Route
             path="/sign-in"
