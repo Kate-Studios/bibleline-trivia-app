@@ -201,3 +201,5 @@
 - Applied a shared midnight-blue theme across BibleLine.
 
 - Refined the game settings, profile progression, and badge styling.
+
+- Showed the player screen name in the Profile header.

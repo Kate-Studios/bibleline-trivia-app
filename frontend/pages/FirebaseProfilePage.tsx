@@ -74,13 +74,11 @@ export function FirebaseProfilePage() {
         </div>
 
         <h1 className="text-3xl font-bold text-slate-50">
-          {profile.username}
+          Profile
         </h1>
 
-        <p className="text-slate-400">
-          {profile.isPremium
-            ? "Premium Member"
-            : "Free Member"}
+        <p className="break-words text-slate-300">
+          {user?.displayName?.trim() || profile.username?.trim() || "Player"}
         </p>
       </div>
 
