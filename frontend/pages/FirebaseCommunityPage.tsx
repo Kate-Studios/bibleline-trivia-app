@@ -4,6 +4,7 @@ import { functions } from "../lib/firebase";
 
 type Post = { id: string; name: string; title: string; body: string; mine: boolean };
 type Report = { postId: string; name: string; title: string; body: string; reasons: string[]; count: number };
+type BlockedMember = { id: string; name: string };
 type Cursor = { id: string; createdAt: number };
 type Feed = { rows: Post[]; cursor: Cursor | null; moderator: boolean; locked: boolean };
 const call = httpsCallable<Record<string, unknown>, unknown>(functions, "community");
@@ -15,6 +16,7 @@ export function FirebaseCommunityPage() {
   const [thread, setThread] = useState<Post | null>(null);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [queue, setQueue] = useState<{ reports: Report[]; paused: boolean } | null>(null);
+  const [blocked, setBlocked] = useState<BlockedMember[] | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
@@ -29,6 +31,11 @@ export function FirebaseCommunityPage() {
     const { data } = await call({ action: "feed", threadId: thread?.id ?? "", ...(cursor && { cursor }) });
     const next = data as Feed;
     setFeed((previous) => cursor && previous ? { ...next, rows: [...previous.rows, ...next.rows] } : next);
+  }
+
+  async function fetchBlocked() {
+    const { data } = await call({ action: "blockedMembers" });
+    setBlocked((data as { members: BlockedMember[] }).members);
   }
 
   async function fetchQueue() {
@@ -74,6 +81,32 @@ export function FirebaseCommunityPage() {
       {busy && <p role="status" className="text-slate-400">Working…</p>}
       {thread && <button className={button} disabled={busy} onClick={() => openThread(null)}>Back to discussions</button>}
       {feed && <>
+        {!thread && (
+          <div className="space-y-2">
+            <button type="button" className={button} disabled={busy} aria-expanded={blocked !== null}
+              onClick={() => blocked === null ? void run(fetchBlocked) : setBlocked(null)}>
+              Blocked members
+            </button>
+            {blocked?.length === 0 && <p className="text-sm text-slate-400">You haven’t blocked anyone.</p>}
+            {blocked && blocked.length > 0 && (
+              <ul className="space-y-2">
+                {blocked.map((member) => (
+                  <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-800 p-3">
+                    <span>{member.name}</span>
+                    <button type="button" className={button} disabled={busy}
+                      aria-label={`Unblock ${member.name}`}
+                      onClick={() => void run(async () => {
+                        await call({ action: "unblock", memberId: member.id });
+                        await fetchBlocked();
+                        await fetchFeed();
+                        setNotice(`${member.name} unblocked.`);
+                      })}>Unblock</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {thread && <article className="space-y-2 rounded-lg bg-slate-800 p-4">
           <h2 className="break-words text-xl font-semibold">{thread.title}</h2>
           <p className="text-sm text-slate-300">{thread.name}</p>
@@ -111,6 +144,7 @@ export function FirebaseCommunityPage() {
             <button className={button} disabled={busy} onClick={() => void run(async () => {
               if (!window.confirm("Block this member and hide their posts?")) return;
               await call({ action: "block", postId: post.id });
+              if (blocked !== null) await fetchBlocked();
               await fetchFeed();
             })}>Block member</button>
             {reportId === post.id && <>

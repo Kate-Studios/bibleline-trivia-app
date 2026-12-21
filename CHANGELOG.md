@@ -193,3 +193,5 @@
 - Added an invite-only Community beta with reporting, blocking, and moderation.
 
 - Made Community discussions easier to open and reply to.
+
+- Added a blocked members list and an unblock control in Community.

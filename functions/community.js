@@ -35,6 +35,23 @@ async function handleCommunity(db, uid, input) {
       throw new HttpsError("permission-denied", "Community is invite-only for approved adults.");
     }
 
+    if (data.action === "blockedMembers") {
+      const blocked = (await tx.get(blocks)).docs;
+      const refs = blocked.map((doc) => members.doc(doc.id));
+      const accounts = refs.length ? await tx.getAll(...refs) : [];
+      return {
+        members: blocked.map((doc, index) => ({
+          id: doc.id,
+          name: accounts[index].data()?.displayName || "Unavailable member",
+        })),
+      };
+    }
+
+    if (data.action === "unblock") {
+      tx.delete(blocks.doc(id(data.memberId)));
+      return {};
+    }
+
     if (data.action === "feed") {
       const blocked = new Set((await tx.get(blocks)).docs.map((doc) => doc.id));
       let query = posts.where("threadId", "==", data.threadId ? id(data.threadId) : "").orderBy("createdAt", "desc").orderBy("__name__", "desc");
