@@ -129,7 +129,7 @@
   }
 }
 
-.bibleline-shell {
+:root {
   --bibleline-sky-glow: rgba(56, 189, 248, 0.22);
   --bibleline-gold-glow: rgba(245, 196, 105, 0.10);
   --bibleline-royal-glow: rgba(37, 99, 235, 0.14);
@@ -144,6 +144,9 @@
   --bibleline-highlight: inset 0 1px 0 rgba(125, 211, 252, 0.25);
   --bibleline-focus: rgba(56, 189, 248, 0.72);
   --bibleline-primary-glow: 0 0 28px rgba(56, 189, 248, 0.38);
+}
+
+.bibleline-shell {
   position: relative;
   isolation: isolate;
   background-color: #070f1c;
@@ -304,4 +307,101 @@
 
 .bibleline-badge-card[data-earned="true"][data-group="supporter"] .bibleline-medallion {
   box-shadow: 0 0 15px rgba(222, 151, 103, 0.30);
+}
+
+/* Radix overlays can be portaled outside the page shell. */
+:is([data-slot="dialog-content"], [data-slot="select-content"], [data-slot="bibleline-toast"]) {
+  color-scheme: dark;
+  color: #f8fafc;
+  background: var(--bibleline-glass), rgba(12, 23, 41, 0.78);
+  border-color: var(--bibleline-edge);
+  border-top-color: var(--bibleline-top-edge);
+  box-shadow: var(--bibleline-shadow);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+[data-slot="dialog-overlay"] {
+  background-color: rgba(3, 9, 20, 0.70);
+}
+
+:is([data-slot="dialog-description"], [data-slot="dialog-close"]) {
+  color: #cbd5e1;
+}
+
+[data-slot="dialog-close"]:hover,
+[data-slot="select-item"][data-highlighted] {
+  background-color: #153653;
+  color: #f8fafc;
+}
+
+[data-slot="select-item"][data-state="checked"] {
+  color: #bae6fd;
+}
+
+.bibleline-dialog-cancel {
+  border-color: var(--bibleline-edge);
+  color: #e2e8f0;
+  background: #14263f;
+  box-shadow: var(--bibleline-highlight);
+}
+
+.bibleline-dialog-cancel:hover {
+  color: #f8fafc;
+  background: #1c3858;
+}
+
+.bibleline-dialog-confirm {
+  color: #fff1f2;
+  background: #9f233c;
+}
+
+.bibleline-dialog-confirm:hover {
+  background: #b82e4a;
+}
+
+[data-slot="bibleline-toast"][data-variant="destructive"] {
+  color: #ffe4e6;
+  background: linear-gradient(160deg, #412032, #201624);
+  border-color: #fda4af80;
+}
+
+[data-slot="bibleline-toast"].bibleline-reward-toast {
+  border-top-color: #f5c469b3;
+  box-shadow: var(--bibleline-shadow), 0 0 18px #f5c46924;
+}
+
+.bibleline-shell > main .bibleline-message {
+  width: fit-content;
+  max-width: min(100%, 36rem);
+  border-color: var(--bibleline-edge);
+  background: var(--bibleline-glass);
+  box-shadow: var(--bibleline-highlight);
+}
+
+.bibleline-shell > main .bibleline-message[data-own-message="true"] {
+  margin-inline-start: auto;
+  border-color: rgba(56, 189, 248, 0.32);
+  background: linear-gradient(180deg, #173d5b, #102b44);
+}
+
+.bibleline-shell > main .bibleline-composer {
+  color-scheme: dark;
+  color: #f8fafc;
+  resize: vertical;
+}
+
+.bibleline-shell > main .bibleline-composer:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.bibleline-shell > main select {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-slot="select-content"], [data-slot="bibleline-toast"]) {
+    animation: none;
+  }
 }

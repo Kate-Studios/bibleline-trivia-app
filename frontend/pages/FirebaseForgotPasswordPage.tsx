@@ -39,7 +39,7 @@ export function FirebaseForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center text-sky-400">
           <Book className="mx-auto h-8 w-8" />

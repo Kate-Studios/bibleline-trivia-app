@@ -43,7 +43,7 @@ export function useDailySignIn(uid: string | undefined) {
               createElement(Zap, { className: "h-4 w-4", "aria-hidden": true }),
               `+${data.earnedXP} XP`
             ),
-            className: "rounded-xl border-sky-700/60 bg-slate-950 bg-gradient-to-br from-slate-800 to-slate-950 text-slate-100 shadow-lg shadow-slate-950/40",
+            className: "bibleline-reward-toast",
           });
         }
       } catch {

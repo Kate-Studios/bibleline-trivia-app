@@ -46,6 +46,8 @@ const Toast = React.forwardRef<
   return (
     <ToastPrimitives.Root
       ref={ref}
+      data-slot="bibleline-toast"
+      data-variant={variant ?? "default"}
       className={cn(toastVariants({ variant }), className)}
       {...props}
     />

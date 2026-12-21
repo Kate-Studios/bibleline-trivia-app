@@ -1,3 +1,4 @@
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
@@ -12,7 +13,7 @@ const requestFriend = httpsCallable<{ action: "request"; postId: string }, {
 }>(functions, "communitySocial");
 const call = httpsCallable<Record<string, unknown>, unknown>(functions, "community");
 const button = "rounded-lg bg-slate-700 px-3 py-2 hover:bg-slate-600 disabled:opacity-50";
-const field = "w-full rounded-lg border border-slate-700 bg-slate-900 p-3";
+const field = "bibleline-composer w-full rounded-lg border border-slate-700 bg-slate-900 p-3";
 const reasons = ["Harassment", "Spam or contact details", "Underage concern", "Other"];
 
 export function FirebaseCommunityPage() {
@@ -115,7 +116,7 @@ export function FirebaseCommunityPage() {
           <p className="text-sm text-slate-300">{thread.name}</p>
           <p className="whitespace-pre-wrap break-words">{thread.body}</p>
         </article>}
-        {feed.locked ? <p>This thread is closed.</p> : <form className="space-y-3" onSubmit={(event) => {
+        {feed.locked ? <p>This thread is closed.</p> : <form className="bibleline-glass space-y-3 rounded-xl p-3" onSubmit={(event) => {
           event.preventDefault();
           void run(publish);
         }}>
@@ -149,12 +150,14 @@ export function FirebaseCommunityPage() {
                 data.incoming ? "This member has already sent you a request. Open Friends to respond." : "Friend request sent.");
             })}>Add friend</button>
             <button className={button} disabled={busy} onClick={() => setReportId(post.id)}>Report</button>
-            <button className={button} disabled={busy} onClick={() => void run(async () => {
-              if (!window.confirm("Block this member and hide their posts?")) return;
-              await call({ action: "block", postId: post.id });
-              if (blocked !== null) await fetchBlocked();
-              await fetchFeed();
-            })}>Block member</button>
+            <ConfirmAction action="Block member" description="Block this member and hide their posts?"
+              onConfirm={() => void run(async () => {
+                await call({ action: "block", postId: post.id });
+                if (blocked !== null) await fetchBlocked();
+                await fetchFeed();
+              })}>
+              <button type="button" className={button} disabled={busy}>Block member</button>
+            </ConfirmAction>
             {reportId === post.id && <>
               <select aria-label="Report reason" value={reason} className={button} onChange={(event) => setReason(event.target.value)}>
                 {reasons.map((value) => <option key={value}>{value}</option>)}

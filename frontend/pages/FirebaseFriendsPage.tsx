@@ -1,3 +1,4 @@
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
@@ -120,21 +121,19 @@ export function FirebaseFriendsPage() {
         {page.cursor && <button className={button} disabled={busy} onClick={() => void run(() => list(page.cursor ?? undefined))}>Load more</button>}
       </>}
       {chat && <>
-        <div className="flex flex-wrap gap-2">
+        <div className="bibleline-glass flex flex-wrap gap-2 rounded-xl p-3">
           <button className={button} disabled={busy} onClick={() => void run(async () => {
             setChat(null); setBody(""); setReportId(""); requestId.current = ""; await list();
           })}>Back to friends</button>
           <button className={button} disabled={busy} onClick={() => void run(() => loadChat(chat.id))}>Refresh messages</button>
-          <button className={button} disabled={busy} onClick={() => {
-            if (window.confirm(`Remove ${chat.name} as a friend? This closes this conversation.`)) {
-              void run(() => changeChat("remove", chat));
-            }
-          }}>Remove friend</button>
-          <button className={button} disabled={busy} onClick={() => {
-            if (window.confirm(`Block ${chat.name}? This closes the conversation and hides their Community posts.`)) {
-              void run(() => changeChat("block", chat));
-            }
-          }}>Block member</button>
+          <ConfirmAction action="Remove friend" description={`Remove ${chat.name} as a friend? This closes this conversation.`}
+            onConfirm={() => void run(() => changeChat("remove", chat))}>
+            <button type="button" className={button} disabled={busy}>Remove friend</button>
+          </ConfirmAction>
+          <ConfirmAction action="Block member" description={`Block ${chat.name}? This closes the conversation and hides their Community posts.`}
+            onConfirm={() => void run(() => changeChat("block", chat))}>
+            <button type="button" className={button} disabled={busy}>Block member</button>
+          </ConfirmAction>
         </div>
         {!chat.bothPremium && <p>Sending is paused. Both friends need active Premium.</p>}
         {chat.bothPremium && !chat.ownConsent && (
@@ -146,7 +145,7 @@ export function FirebaseFriendsPage() {
         )}
         {chat.cursor && <button className={button} disabled={busy} onClick={() => void run(() => loadChat(chat.id, chat.cursor ?? undefined))}>Load older messages</button>}
         <ul className="space-y-2">
-          {[...chat.messages].reverse().map((message) => <li key={message.id} className="space-y-2 rounded-lg bg-slate-800 p-3">
+          {[...chat.messages].reverse().map((message) => <li key={message.id} data-own-message={message.mine} className="bibleline-message space-y-2 rounded-xl border p-3">
             <p className="text-sm text-slate-300">{message.mine ? "You" : chat.name}</p>
             <p className="whitespace-pre-wrap break-words">{message.body}</p>
             {!message.mine && (reportId === message.id ? <div className="flex flex-wrap gap-2">
@@ -161,9 +160,9 @@ export function FirebaseFriendsPage() {
           </li>)}
         </ul>
         {chat.bothPremium && chat.ownConsent && chat.otherConsent && (
-          <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void run(() => send(chat)); }}>
+          <form className="bibleline-glass space-y-2 rounded-xl p-3" onSubmit={(event) => { event.preventDefault(); void run(() => send(chat)); }}>
             <textarea aria-label="Message" placeholder="Write a message" value={body} required maxLength={1000}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3"
+              className="bibleline-composer w-full rounded-lg border border-slate-700 bg-slate-900 p-3"
               onChange={(event) => { requestId.current = ""; setBody(event.target.value); }} />
             <button className={`${button} bibleline-primary`} disabled={busy || !body.trim()}>Send message</button>
           </form>

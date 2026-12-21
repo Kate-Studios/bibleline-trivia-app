@@ -205,3 +205,5 @@
 - Showed the player screen name in the Profile header.
 
 - Made the signup username the Profile heading and added inline editing.
+
+- Extended the midnight theme to messages, Community forms, notifications, and dialogs.
