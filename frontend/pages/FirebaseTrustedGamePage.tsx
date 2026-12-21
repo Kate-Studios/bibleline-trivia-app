@@ -109,7 +109,7 @@ export function FirebaseTrustedGamePage() {
 
   if (finished && feedback) {
     return (
-      <div className="max-w-xl mx-auto text-center space-y-6 py-12">
+      <div className="bibleline-glass max-w-xl mx-auto text-center space-y-6 rounded-lg py-12">
         <h1 className="text-3xl font-bold text-sky-400">
           Game Complete!
         </h1>

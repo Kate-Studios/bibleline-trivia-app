@@ -131,7 +131,7 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
                   className={`w-full p-3 text-left rounded-lg border transition-colors ${
                     selectedOptionIndex === index
                       ? 'bg-sky-600 border-sky-500 text-white'
-                      : 'bg-slate-700 border-slate-600 text-slate-200 hover:bg-slate-600'
+                      : 'bibleline-control text-slate-200'
                   }`}
                 >
                   {option}
@@ -146,7 +146,7 @@ export function QuestionCard({ question, onSubmitAnswer, isSubmitting }: Questio
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
               placeholder="Enter your answer..."
-              className="bg-slate-700 border-slate-600 text-slate-200"
+              className="bibleline-control text-slate-200"
               onKeyPress={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();

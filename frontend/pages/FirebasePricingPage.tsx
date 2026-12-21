@@ -67,7 +67,7 @@ export function FirebasePricingPage() {
         {plans.map((plan) => (
           <Card
             key={plan.name}
-            className="flex flex-col border-slate-700 bg-slate-800 text-slate-100 transition duration-200 hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2"
+            className="flex flex-col border-slate-700 bg-slate-800 text-slate-100 bibleline-lift"
           >
             <CardHeader>
               <CardTitle>{plan.name}</CardTitle>

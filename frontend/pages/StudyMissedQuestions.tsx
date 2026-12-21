@@ -68,7 +68,7 @@ export function StudyMissedQuestions({ gameId, review, onClose }: {
                 <fieldset disabled={busy} className="space-y-2">
                   <legend className="mb-2 text-sm text-slate-300">Choose an answer</legend>
                   {item.question.options.map((option, index) => (
-                    <label key={index} className="flex gap-3 rounded-md bg-slate-800 p-3">
+                    <label key={index} className="bibleline-control flex gap-3 rounded-md p-3">
                       <input type="radio" name="study-answer" checked={answer === option}
                         onChange={() => setAnswer(option)} />
                       <span>{option}</span>
@@ -80,7 +80,7 @@ export function StudyMissedQuestions({ gameId, review, onClose }: {
                   <span className="block text-slate-300">Your answer</span>
                   <input value={answer} onChange={(event) => setAnswer(event.target.value)}
                     maxLength={300} disabled={busy}
-                    className="mt-2 w-full rounded-md border border-slate-600 bg-slate-800 p-2" />
+                    className="bibleline-control mt-2 w-full rounded-md border p-2" />
                 </label>
               )}
               <button type="submit" disabled={busy || !answer.trim()}

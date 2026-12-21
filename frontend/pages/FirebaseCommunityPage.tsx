@@ -124,7 +124,7 @@ export function FirebaseCommunityPage() {
           <textarea aria-label={thread ? "Reply" : "Discussion text"} placeholder={thread ? "Write a reply" : "What would you like to discuss?"} value={body}
             maxLength={1500} required className={field}
             onChange={(event) => { requestId.current = ""; setBody(event.target.value); }} />
-          <button className={button} disabled={busy}>{thread ? "Post reply" : "Start discussion"}</button>
+          <button className={`${button} bibleline-primary`} disabled={busy}>{thread ? "Post reply" : "Start discussion"}</button>
         </form>}
         {feed.rows.length === 0 && <p className="text-slate-400">{thread ? "No visible replies." : "No visible discussions."}</p>}
         {feed.rows.map((post) => <article key={post.id} className="space-y-2 rounded-lg bg-slate-800 p-4">

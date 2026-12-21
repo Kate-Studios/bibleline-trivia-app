@@ -11,7 +11,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-sky-400 mx-auto mb-4"></div>
           <p className="text-slate-400">Loading...</p>
@@ -64,7 +64,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
       
       {/* Features Grid */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Book className="h-5 w-5 text-sky-400" />
@@ -81,7 +81,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Trophy className="h-5 w-5 text-sky-400" />
@@ -98,7 +98,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <MessageSquare className="h-5 w-5 text-sky-400" />
@@ -115,7 +115,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Zap className="h-5 w-5 text-sky-400" />
@@ -132,7 +132,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Book className="h-5 w-5 text-sky-400" />
@@ -149,7 +149,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-800 border-slate-700 transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2">
+        <Card className="bibleline-lift">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2 text-slate-100">
               <Crown className="h-5 w-5 text-red-400" />
@@ -172,7 +172,7 @@ export function HomePage({ showGameHistory = false }: { showGameHistory?: boolea
         <h2 className="text-3xl font-bold text-slate-100">Question Categories</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {['People', 'Miracles', 'Salvation', 'History', 'Prophecy', 'Wisdom'].map((category) => (
-            <div key={category} className="bg-sky-900/30 border border-sky-700 rounded-lg p-4 text-center">
+            <div key={category} className="bibleline-control bibleline-lift border rounded-lg p-4 text-center">
               <p className="font-medium text-sky-300">{category}</p>
             </div>
           ))}

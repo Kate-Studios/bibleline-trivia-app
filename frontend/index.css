@@ -128,3 +128,113 @@
     @apply bg-background text-foreground;
   }
 }
+
+.bibleline-shell {
+  --bibleline-sky-glow: rgba(56, 189, 248, 0.22);
+  --bibleline-gold-glow: rgba(245, 196, 105, 0.10);
+  --bibleline-royal-glow: rgba(37, 99, 235, 0.14);
+  --bibleline-sky-radius: 32rem 21rem;
+  --bibleline-gold-radius: 27rem 22rem;
+  --bibleline-royal-radius: 37rem 27rem;
+  --bibleline-dots: rgba(148, 184, 235, 0.11);
+  --bibleline-glass: linear-gradient(to bottom, rgba(25, 42, 68, 0.72), rgba(15, 27, 46, 0.78));
+  --bibleline-edge: rgba(125, 179, 252, 0.16);
+  --bibleline-top-edge: rgba(186, 220, 255, 0.30);
+  --bibleline-shadow: 0 14px 32px rgba(2, 8, 20, 0.42);
+  --bibleline-highlight: inset 0 1px 0 rgba(125, 211, 252, 0.25);
+  --bibleline-focus: rgba(56, 189, 248, 0.72);
+  --bibleline-primary-glow: 0 0 28px rgba(56, 189, 248, 0.38);
+  position: relative;
+  isolation: isolate;
+  background-color: #070f1c;
+}
+
+.bibleline-shell::before,
+.bibleline-shell::after {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.bibleline-shell::after {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse var(--bibleline-sky-radius) at 50% 12rem, var(--bibleline-sky-glow), transparent 100%),
+    radial-gradient(ellipse var(--bibleline-gold-radius) at 88% 16%, var(--bibleline-gold-glow), transparent 100%),
+    radial-gradient(ellipse var(--bibleline-royal-radius) at 12% 90%, var(--bibleline-royal-glow), transparent 100%),
+    linear-gradient(to bottom, #0c1a30, #070f1c);
+}
+
+.bibleline-shell::before {
+  z-index: -1;
+  background-image: radial-gradient(var(--bibleline-dots) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse at 50% 36%, #000 12%, transparent 78%);
+}
+
+@media (width < 640px) {
+  .bibleline-shell {
+    --bibleline-sky-radius: 14rem 15rem;
+    --bibleline-gold-radius: 11rem 15rem;
+    --bibleline-royal-radius: 15rem 19rem;
+    --bibleline-dots: rgba(148, 184, 235, 0.07);
+  }
+}
+
+/* Scope shared surfaces to page content so the navigation retains its original styling. */
+.bibleline-shell > main :is(
+  .bibleline-glass,
+  [data-slot="card"]:not(.bg-red-900\/20),
+  :is(div, article, li, section, details).bg-slate-800:is(.rounded-lg, .rounded-xl, .rounded-md)
+) {
+  background: var(--bibleline-glass);
+  border-color: var(--bibleline-edge);
+  border-top-color: var(--bibleline-top-edge);
+  box-shadow: inset 0 0 0 1px var(--bibleline-edge), inset 0 1px 0 var(--bibleline-top-edge), var(--bibleline-shadow);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.bibleline-shell > main :is(
+  .bibleline-control,
+  [data-slot="select-trigger"].bg-slate-900,
+  :is(button, select).bg-slate-700,
+  :is(input, textarea).bg-slate-900:not([type="file"])
+) {
+  background-color: rgba(14, 31, 54, 0.74);
+  border-color: var(--bibleline-edge);
+  box-shadow: var(--bibleline-highlight);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.bibleline-shell > main :is(
+  .bibleline-control,
+  [data-slot="select-trigger"].bg-slate-900,
+  :is(button, select).bg-slate-700,
+  :is(input, textarea).bg-slate-900:not([type="file"])
+):not(:disabled):is(:hover, :focus-visible, :focus-within) {
+  border-color: var(--bibleline-focus);
+  box-shadow: var(--bibleline-highlight), 0 0 0 1px var(--bibleline-focus), 0 0 15px rgba(56, 189, 248, 0.18);
+}
+
+.bibleline-shell > main :is(.bibleline-primary, [data-slot="button"]:is(.bg-primary, .bg-sky-600)):not(:disabled) {
+  box-shadow: var(--bibleline-primary-glow);
+}
+
+@media (hover: hover) {
+  .bibleline-shell > main .bibleline-lift:hover {
+    border-color: var(--bibleline-focus);
+    box-shadow: var(--bibleline-highlight), 0 0 0 1px var(--bibleline-focus), 0 10px 28px rgba(56, 189, 248, 0.20);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bibleline-shell > main .bibleline-lift {
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .bibleline-shell > main .bibleline-lift:hover {
+    transform: translateY(-3px);
+  }
+}

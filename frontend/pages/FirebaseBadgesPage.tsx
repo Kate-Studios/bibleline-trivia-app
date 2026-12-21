@@ -121,7 +121,7 @@ function BadgeCard({ name, description, group, earned, requiresPremium }: {
   const art = originalArt[name];
   const Icon = badgeIcons[name as keyof typeof badgeIcons] ?? Star;
   const hover = earned
-    ? "motion-safe:transition hover:border-sky-400 hover:shadow-lg hover:shadow-sky-950/60 motion-safe:hover:-translate-y-2"
+    ? "bibleline-lift"
     : "";
 
   return (

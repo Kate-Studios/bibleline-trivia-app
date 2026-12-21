@@ -165,7 +165,7 @@ export function FirebaseFriendsPage() {
             <textarea aria-label="Message" placeholder="Write a message" value={body} required maxLength={1000}
               className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3"
               onChange={(event) => { requestId.current = ""; setBody(event.target.value); }} />
-            <button className={button} disabled={busy || !body.trim()}>Send message</button>
+            <button className={`${button} bibleline-primary`} disabled={busy || !body.trim()}>Send message</button>
           </form>
         )}
       </>}

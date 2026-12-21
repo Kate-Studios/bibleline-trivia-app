@@ -78,14 +78,14 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center">
+      <div className="bibleline-shell min-h-screen text-slate-100 flex items-center justify-center">
         Loading BibleLine...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100">
+    <div className="bibleline-shell min-h-screen text-slate-100">
       <FirebaseHeader />
 
       <main className="container mx-auto px-4 py-8">

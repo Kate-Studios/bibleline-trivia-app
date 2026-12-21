@@ -197,3 +197,5 @@
 - Added a blocked members list and an unblock control in Community.
 
 - Added Community friend requests, mutual chat consent, and Premium private messages.
+
+- Applied a shared midnight-blue theme across BibleLine.
