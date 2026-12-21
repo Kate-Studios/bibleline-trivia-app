@@ -125,7 +125,7 @@ function BadgeCard({ name, description, group, earned, requiresPremium }: {
     : "";
 
   return (
-    <li className={`flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 ${hover}`}>
+    <li data-earned={earned} data-group={group} className={`bibleline-badge-card flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 ${hover}`}>
       <span
         className="bibleline-medallion"
         data-art={art ?? group}
@@ -139,10 +139,10 @@ function BadgeCard({ name, description, group, earned, requiresPremium }: {
           </span>
         )}
       </span>
-      <div className="space-y-1">
-        <h3 className="font-semibold">{name}</h3>
-        <p className="text-sm text-slate-300">{description}</p>
-        <p className={`text-sm ${earned ? "text-emerald-300" : "text-slate-400"}`}>
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
+        <h3 className="break-words font-semibold text-slate-50">{name}</h3>
+        <p className="col-span-2 row-start-2 text-sm text-slate-400">{description}</p>
+        <p className={`text-right text-xs ${earned ? "rounded-full bg-sky-400/10 px-2 py-1 text-sky-200" : "py-1 text-slate-400"}`}>
           {earned ? (group === "supporter" ? "Active" : "Earned") : requiresPremium ? "Premium required" : "Locked"}
         </p>
       </div>

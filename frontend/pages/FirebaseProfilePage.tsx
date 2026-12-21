@@ -7,11 +7,25 @@ import {
 import type { UserProfile } from "../lib/firebaseProfile";
 import {
   Card,
-  CardHeader,
   CardTitle,
   CardContent,
 } from "@/components/ui/card";
 import { User, Zap, Trophy, Target } from "lucide-react";
+
+// Keep this display-only copy aligned with the thresholds in functions/progression.js.
+const levelStartXP = [
+  0, 150, 250, 350, 500, 750, 1050, 1400, 1800, 2250,
+  2750, 3300, 3900, 4550, 5250, 6000, 6800, 7650, 8550, 9500,
+  10000, 10500, 11000, 11500, 12000, 12500, 13000, 13500, 14000, 15000,
+];
+
+function getRingProgress(profile: UserProfile) {
+  if (profile.level === levelStartXP.length) return 100;
+  const start = levelStartXP[profile.level - 1];
+  const next = profile.nextLevelXP;
+  if (start === undefined || next == null || next !== levelStartXP[profile.level] || next <= start) return 0;
+  return Math.min(100, Math.max(0, ((profile.xp - start) / (next - start)) * 100));
+}
 
 export function FirebaseProfilePage() {
   const { user } = useFirebaseAuth();
@@ -55,9 +69,11 @@ export function FirebaseProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="text-center space-y-3">
-        <User className="mx-auto h-16 w-16 text-sky-400" />
+        <div className="bibleline-icon-ring mx-auto grid size-18 place-items-center">
+          <User className="size-10 text-sky-400" />
+        </div>
 
-        <h1 className="text-3xl font-bold">
+        <h1 className="text-3xl font-bold text-slate-50">
           {profile.username}
         </h1>
 
@@ -68,45 +84,33 @@ export function FirebaseProfilePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Experience</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Zap className="text-yellow-400" />
-            <p className="text-2xl font-bold">
-              {profile.xp} XP
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Level</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Trophy className="text-yellow-400" />
-            <p className="text-2xl font-bold">
-              {profile.level}
-            </p>
+      <Card className="bibleline-feature-card text-slate-50">
+        <CardContent className="grid items-stretch gap-6 text-center sm:grid-cols-2">
+          <div className="grid justify-items-center gap-3">
+            <div className="bibleline-xp-ring grid place-items-center px-6 py-6"
+              style={{ "--bibleline-xp-progress": `${getRingProgress(profile)}%` } as React.CSSProperties}>
+              <div className="relative space-y-1">
+                <CardTitle className="text-sm text-slate-400">Experience</CardTitle>
+                <Zap className="mx-auto size-5 text-[#f5c469]" />
+                <p className="break-all text-2xl font-bold">{profile.xp} XP</p>
+                <p className="flex items-center justify-center gap-2 font-semibold">
+                  <Trophy className="size-4 text-[#f5c469]" />
+                  <span className="text-slate-400">Level</span> {profile.level}
+                </p>
+              </div>
+            </div>
             <LevelProgressLabel level={profile.level} xp={profile.xp}
               nextLevelXP={profile.nextLevelXP} playDays={profile.playDays} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Streak</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Target className="text-sky-400" />
-            <p className="text-2xl font-bold">
-              {profile.streak} days
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-3 border-t border-sky-300/15 pt-6 sm:border-l sm:border-t-0 sm:pt-0">
+            <CardTitle className="text-sm text-slate-400">Streak</CardTitle>
+            <div className="bibleline-icon-ring grid size-14 place-items-center">
+              <Target className="size-6 text-sky-400" />
+            </div>
+            <p className="text-2xl font-bold">{profile.streak} days</p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

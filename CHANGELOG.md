@@ -199,3 +199,5 @@
 - Added Community friend requests, mutual chat consent, and Premium private messages.
 
 - Applied a shared midnight-blue theme across BibleLine.
+
+- Refined the game settings, profile progression, and badge styling.
