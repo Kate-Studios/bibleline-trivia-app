@@ -92,9 +92,20 @@ export function FirebaseCommunityPage() {
         </form>}
         {feed.rows.length === 0 && <p className="text-slate-400">{thread ? "No visible replies." : "No visible discussions."}</p>}
         {feed.rows.map((post) => <article key={post.id} className="space-y-2 rounded-lg bg-slate-800 p-4">
-          {!thread && <button className="break-words text-left font-semibold text-sky-300" disabled={busy} onClick={() => openThread(post)}>{post.title}</button>}
+          {!thread && <button className="cursor-pointer break-words text-left font-semibold text-sky-300 underline decoration-sky-400/50 underline-offset-4 hover:text-sky-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-400 disabled:cursor-wait" disabled={busy} onClick={() => openThread(post)}>{post.title}</button>}
           <p className="break-words text-sm text-slate-300">{post.name}</p>
           <p className="whitespace-pre-wrap break-words">{post.body}</p>
+          {!thread && (
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer rounded-lg border border-sky-500/50 bg-sky-950 px-3 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 disabled:cursor-wait disabled:opacity-50"
+              disabled={busy}
+              aria-label={`View discussion and reply to ${post.title}`}
+              onClick={() => openThread(post)}
+            >
+              View discussion &amp; reply <span aria-hidden="true">→</span>
+            </button>
+          )}
           {!post.mine && <div className="flex flex-wrap gap-2">
             <button className={button} disabled={busy} onClick={() => setReportId(post.id)}>Report</button>
             <button className={button} disabled={busy} onClick={() => void run(async () => {
