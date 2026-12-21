@@ -211,3 +211,5 @@
 - Added private Premium Study Lists for questions saved from Game History.
 
 - Added Premium practice sessions for personal Study Lists.
+
+- Updated Plans copy for Study Lists, Supporter, and the adult messaging beta.

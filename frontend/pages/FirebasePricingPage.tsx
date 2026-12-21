@@ -16,21 +16,21 @@ const plans = [
     name: "Free Forever",
     monthly: "$0",
     yearly: null,
-    description: "All four game modes, XP, Game History, and 30 progression badges.",
+    description: "All four game modes, XP, 30 progression badges, Game History, and Study Missed Questions.",
   },
   {
     id: "supporter",
     name: "Supporter",
     monthly: "$4.99",
     yearly: "$49.99",
-    description: "Everything in Free, plus the exclusive BibleLine Supporter badge.",
+    description: "Help keep BibleLine free for everyone. Your support helps cover the costs of running the app. As a thank-you, you’ll receive the exclusive BibleLine Supporter badge.",
   },
   {
     id: "premium",
     name: "Premium",
     monthly: "$7.99",
     yearly: "$59.99",
-    description: "Everything in Free, plus 10 Premium badges and chat with mutual consent.",
+    description: "Everything in Free, plus 10 Premium badges and Personal Study Lists. Save questions from Game History and practice them again. In the invite-only adult beta, approved friends can message one-to-one when both have active Premium and both agree to chat.",
   },
 ];
 
