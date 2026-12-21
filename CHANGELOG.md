@@ -207,3 +207,5 @@
 - Made the signup username the Profile heading and added inline editing.
 
 - Extended the midnight theme to messages, Community forms, notifications, and dialogs.
+
+- Added private Premium Study Lists for questions saved from Game History.

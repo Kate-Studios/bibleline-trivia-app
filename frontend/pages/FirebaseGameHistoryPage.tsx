@@ -11,6 +11,7 @@ import type { Timestamp } from "firebase/firestore";
 
 import { useFirebaseAuth } from "../contexts/FirebaseAuthContext";
 import { db } from "../lib/firebase";
+import { PersonalStudyLists, type StudySelection } from "./PersonalStudyLists";
 import { StudyMissedQuestions } from "./StudyMissedQuestions";
 
 export interface ReviewedAnswer {
@@ -37,6 +38,7 @@ interface CompletedGame {
 export function FirebaseGameHistoryPage() {
   const { user } = useFirebaseAuth();
   const uid = user?.uid;
+  const [saveTarget, setSaveTarget] = useState<{ uid: string; selection: StudySelection } | null>(null);
   const [study, setStudy] = useState<{ uid: string; game: CompletedGame } | null>(null);
   const [history, setHistory] = useState<{
     uid: string;
@@ -94,6 +96,8 @@ export function FirebaseGameHistoryPage() {
   return (
     <section className="mx-auto max-w-2xl space-y-6 py-8">
       <h1 className="text-3xl font-bold text-sky-400">Game History</h1>
+      <PersonalStudyLists key={uid} selection={saveTarget?.uid === uid ? saveTarget.selection : null}
+        onClose={() => setSaveTarget(null)} />
 
       {history.error ? (
         <p role="alert" className="text-red-400">{history.error}</p>
@@ -136,6 +140,12 @@ export function FirebaseGameHistoryPage() {
                           <p className="break-words">Correct answer: {answer.correctAnswer}</p>
                           {answer.verseReference && <p className="text-sky-300">{answer.verseReference}</p>}
                           {answer.explanation && <p className="text-slate-300">{answer.explanation}</p>}
+                          {answer.questionId && (
+                            <button type="button" className="bibleline-control rounded-lg border px-3 py-2 text-sm text-sky-200"
+                              onClick={() => setSaveTarget({ uid, selection: { gameId: game.id, questionIndex: index, question: answer.question } })}>
+                              Save to Study List
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ol>

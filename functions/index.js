@@ -1,3 +1,4 @@
+const { studyLists } = require("./study-lists");
 const { communitySocial } = require("./community-social");
 const { handleCommunity } = require("./community");
 const { earnedPremiumBadges } = require("./premium-badges");
@@ -44,6 +45,8 @@ async function getMembershipPlan(uid) {
   const plan = account.customClaims?.bibleLinePlan;
   return plan === "premium" || plan === "supporter" ? plan : "free";
 }
+
+exports.studyLists = onCall((request) => studyLists(db, getMembershipPlan, requireUser(request), request.data));
 
 exports.getMembership = onCall(async (request) => {
   const uid = requireUser(request);
