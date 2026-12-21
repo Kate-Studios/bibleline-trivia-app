@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import {
   BookOpen, Calendar, Check, CheckCircle, Clock, Compass, Flame, Flag,
@@ -55,9 +56,10 @@ type BadgeResult = {
   supporterActive?: boolean;
   premiumActive?: boolean;
   premiumEarned?: string[];
+  profileBadgeId?: string | null;
 };
 
-const getBadges = httpsCallable<{ timeZone: string }, BadgeResult>(
+const getBadges = httpsCallable<{ timeZone: string; profileBadgeId?: string | null }, BadgeResult>(
   functions, "getPlayerBadges"
 );
 
@@ -111,21 +113,10 @@ const originalArt: Readonly<Record<string, string>> = {
   "BibleLine Supporter": "supporter",
 };
 
-function BadgeCard({ name, description, group, earned, requiresPremium }: {
-  name: string;
-  description: string;
-  group: Group;
-  earned: boolean;
-  requiresPremium?: boolean;
-}) {
+function BadgeMedallion({ name, group, earned }: { name: string; group: Group; earned: boolean }) {
   const art = originalArt[name];
   const Icon = badgeIcons[name as keyof typeof badgeIcons] ?? Star;
-  const hover = earned
-    ? "bibleline-lift"
-    : "";
-
   return (
-    <li data-earned={earned} data-group={group} className={`bibleline-badge-card flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 ${hover}`}>
       <span
         className="bibleline-medallion"
         data-art={art ?? group}
@@ -139,12 +130,40 @@ function BadgeCard({ name, description, group, earned, requiresPremium }: {
           </span>
         )}
       </span>
+  );
+}
+
+export function ProfileBadgePicture({ badgeId, fallback }: { badgeId?: string | null; fallback: ReactNode }) {
+  const free = progression.find(([id]) => id === badgeId);
+  const badge = free ?? premium.find(([id]) => id === badgeId);
+  if (!badge) return <>{fallback}</>;
+  return (
+    <div role="img" aria-label={`Profile badge: ${badge[1]}`} className="flex justify-center">
+      <BadgeMedallion name={badge[1]} group={free ? "progression" : "premium"} earned />
+    </div>
+  );
+}
+
+function BadgeCard({ name, description, group, earned, requiresPremium, pictureAction }: {
+  name: string;
+  description: string;
+  group: Group;
+  earned: boolean;
+  requiresPremium?: boolean;
+  pictureAction?: ReactNode;
+}) {
+  const hover = earned ? "bibleline-lift" : "";
+
+  return (
+    <li data-earned={earned} data-group={group} className={`bibleline-badge-card flex items-start gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 ${hover}`}>
+      <BadgeMedallion name={name} group={group} earned={earned} />
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
         <h3 className="break-words font-semibold text-slate-50">{name}</h3>
         <p className="col-span-2 row-start-2 text-sm text-slate-400">{description}</p>
         <p className={`text-right text-xs ${earned ? "rounded-full bg-sky-400/10 px-2 py-1 text-sky-200" : "py-1 text-slate-400"}`}>
           {earned ? (group === "supporter" ? "Active" : "Earned") : requiresPremium ? "Premium required" : "Locked"}
         </p>
+        {pictureAction}
       </div>
     </li>
   );
@@ -154,6 +173,9 @@ export function FirebaseBadgesPage() {
   const { user } = useFirebaseAuth();
   const uid = user?.uid;
   const [state, setState] = useState<BadgeResult & { uid: string; error?: string } | null>(null);
+
+  const [savingPicture, setSavingPicture] = useState(false);
+  const [pictureError, setPictureError] = useState("");
 
   useEffect(() => {
     if (!uid) return;
@@ -171,9 +193,40 @@ export function FirebaseBadgesPage() {
 
   const earned = new Set(state.earned);
   const premiumEarned = new Set(state.premiumEarned);
+  async function setPicture(profileBadgeId: string | null) {
+    if (savingPicture || !uid) return;
+    setSavingPicture(true);
+    setPictureError("");
+    try {
+      const { data } = await getBadges({
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        profileBadgeId,
+      });
+      setState((previous) => previous?.uid === uid ? { ...data, uid } : previous);
+    } catch (error) {
+      setPictureError(error instanceof Error ? error.message : "Could not change the profile picture.");
+    } finally {
+      setSavingPicture(false);
+    }
+  }
+
+  function pictureAction(id: string, eligible: boolean) {
+    if (state?.profileBadgeId === id) return <span className="col-span-2 text-sm text-emerald-300">Current profile picture</span>;
+    if (!eligible) return null;
+    return (
+      <button type="button" className="bibleline-control col-span-2 justify-self-start rounded-lg border px-3 py-2 text-sm text-sky-200"
+        disabled={savingPicture} onClick={() => void setPicture(id)}>Use as profile picture</button>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-4xl space-y-8 py-8">
       <h1 className="text-3xl font-bold text-sky-400">Badges</h1>
+      {pictureError && <p role="alert" className="text-amber-200">{pictureError}</p>}
+      {state.profileBadgeId && (
+        <button type="button" className="bibleline-control rounded-lg border px-3 py-2 text-sm text-sky-200"
+          disabled={savingPicture} onClick={() => void setPicture(null)}>Restore default profile picture</button>
+      )}
       <div className="space-y-3">
         <h2 className="text-xl font-semibold">
           Progression · {progression.filter(([id]) => earned.has(id)).length} of {progression.length} earned
@@ -181,7 +234,8 @@ export function FirebaseBadgesPage() {
         <p className="text-sm text-slate-300">A qualifying play day is five questions across completed scored rounds.</p>
         <ul className="grid gap-3 sm:grid-cols-2">
           {progression.map(([id, name, description]) => (
-            <BadgeCard key={id} name={name} description={description} group="progression" earned={earned.has(id)} />
+            <BadgeCard key={id} name={name} description={description} group="progression" earned={earned.has(id)}
+              pictureAction={pictureAction(id, earned.has(id))} />
           ))}
         </ul>
       </div>
@@ -196,6 +250,7 @@ export function FirebaseBadgesPage() {
               group="premium"
               earned={state.premiumActive === true && premiumEarned.has(id)}
               requiresPremium={!state.premiumActive}
+              pictureAction={pictureAction(id, state.premiumActive === true && premiumEarned.has(id))}
             />
           ))}
         </ul>

@@ -1,3 +1,4 @@
+import { ProfileBadgePicture } from "./FirebaseBadgesPage";
 import { LevelProgressLabel } from "../components/LevelProgressLabel";
 import React, { useEffect, useState } from "react";
 import { updateProfile } from "firebase/auth";
@@ -104,9 +105,11 @@ export function FirebaseProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="text-center space-y-3">
-        <div className="bibleline-icon-ring mx-auto grid size-18 place-items-center">
-          <User className="size-10 text-sky-400" />
-        </div>
+        <ProfileBadgePicture badgeId={profile.profileBadgeId} fallback={
+          <div className="bibleline-icon-ring mx-auto grid size-18 place-items-center">
+            <User className="size-10 text-sky-400" />
+          </div>
+        } />
 
         <h1 className="break-words text-3xl font-bold text-slate-50">{username}</h1>
 

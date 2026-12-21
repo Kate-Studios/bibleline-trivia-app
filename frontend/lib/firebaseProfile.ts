@@ -17,6 +17,7 @@ export interface UserProfile {
   playDays?: number;
   streak: number;
   isPremium: boolean;
+  profileBadgeId?: string | null;
 }
 
 export async function ensureUserProfile(

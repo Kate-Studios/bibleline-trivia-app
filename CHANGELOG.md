@@ -213,3 +213,5 @@
 - Added Premium practice sessions for personal Study Lists.
 
 - Updated Plans copy for Study Lists, Supporter, and the adult messaging beta.
+
+- Added earned badge profile pictures and complimentary Premium access.

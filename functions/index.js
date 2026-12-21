@@ -42,6 +42,7 @@ async function getMembershipPlan(uid) {
   if (account.disabled || !account.emailVerified) {
     throw new HttpsError("permission-denied", "An active, verified account is required.");
   }
+  if (account.customClaims?.bibleLineComplimentaryPremium === true) return "premium";
   const plan = account.customClaims?.bibleLinePlan;
   return plan === "premium" || plan === "supporter" ? plan : "free";
 }
@@ -134,8 +135,7 @@ async function loadBadgeStats(transaction, profileRef, timeZone) {
   return restoreBadgeStats(history.docs.map((doc) => doc.data()), (date) => localDay(date, timeZone));
 }
 
-exports.getPlayerBadges = onCall(async (request) => {
-  const uid = requireUser(request);
+async function readPlayerBadges(uid, timeZoneHint) {
   const plan = await getMembershipPlan(uid);
   const supporterActive = plan === "supporter";
   const premiumActive = plan === "premium";
@@ -144,13 +144,13 @@ exports.getPlayerBadges = onCall(async (request) => {
     const profile = (await transaction.get(ref)).data();
     if (!profile) return { earned: [] };
 
-    const timeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(request.data?.timeZone) || "UTC";
+    const timeZone = normalizeTimeZone(profile.timeZone) || normalizeTimeZone(timeZoneHint) || "UTC";
     const stats = profile.badgeStats ?? await loadBadgeStats(transaction, ref, timeZone);
     const earned = earnedFreeBadges(profile, stats);
     if (!profile.badgeStats || earned.length !== profile.earnedBadges?.length) {
       transaction.update(ref, { badgeStats: stats, earnedBadges: earned });
     }
-    return { earned };
+    return { earned, profileBadgeId: profile.profileBadgeId ?? null };
   });
 
   if (!premiumActive) return { ...await freeBadges, supporterActive, premiumActive, premiumEarned: [] };
@@ -163,6 +163,24 @@ exports.getPlayerBadges = onCall(async (request) => {
   ]);
   const premiumEarned = earnedPremiumBadges(history.docs.map((doc) => doc.data()), hardStudy.data().count);
   return { ...progression, supporterActive, premiumActive, premiumEarned };
+}
+
+exports.getPlayerBadges = onCall(async (request) => {
+  const uid = requireUser(request);
+  const badgeId = request.data?.profileBadgeId;
+  if (badgeId !== undefined && badgeId !== null &&
+      (typeof badgeId !== "string" || !/^[a-z0-9_]{1,60}$/.test(badgeId))) {
+    throw new HttpsError("invalid-argument", "Select a valid badge.");
+  }
+
+  const badges = await readPlayerBadges(uid, request.data?.timeZone);
+  if (badgeId === undefined) return badges;
+  if (badgeId !== null && !badges.earned.includes(badgeId) && !badges.premiumEarned.includes(badgeId)) {
+    throw new HttpsError("permission-denied", "Earn this badge before choosing it.");
+  }
+
+  await db.collection("users").doc(uid).update({ profileBadgeId: badgeId });
+  return { ...badges, profileBadgeId: badgeId };
 });
 
 exports.startGame = onCall(async (request) => {
